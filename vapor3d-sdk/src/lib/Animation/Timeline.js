@@ -17,7 +17,8 @@ function isValidTRS(t, q, s) {
 }
 
 export class Timeline {
-    constructor(type, target) {
+    constructor(type, target, name) {
+        this.name = name;
         this.type = type; // 'container' | 'skeleton'
         this.target = target;
         this.clips = new Map(); // clip name -> Clip

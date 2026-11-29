@@ -29,6 +29,15 @@ export const InspectorBlocks = [
         }
     },
     {
+        opcode: "Inspector_GetName",
+        blockType: "reporter",
+        text: "[TYPE] [INDEX] .name",
+        arguments: {
+            TYPE: { type: "string", menu: "Inspector_RegistryType" },
+            INDEX: { type: "number", defaultValue: 0 }
+        }
+    },
+    {
         opcode: "Inspector_ConsolePrint",
         blockType: "command",
         text: "print to console"

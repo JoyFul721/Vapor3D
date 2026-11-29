@@ -23,6 +23,7 @@ export class TextHandlers {
         );
 
         const index = this.registry.allocate('textures', tex);
+        tex.name = this.Cast.toString(NAME);
         this.engine.texturesMap.set(this.Cast.toString(NAME), index);
 
         return index;

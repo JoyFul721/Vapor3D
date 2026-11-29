@@ -1,5 +1,7 @@
 // /handlers/Inspector_h.js
 
+import { VAPOR3D_VERSION } from "../version.js";
+
 export class InspectorHandlers {
     constructor(engineHandlers, sceneHandlers, timelineHandler, registry) {
         this.engine = engineHandlers;
@@ -16,6 +18,24 @@ export class InspectorHandlers {
             scene: this.sceneHandler.scenesMap,
             container: this.sceneHandler.containersMap,
             timeline: this.timelineHandler.timelinesMap
+        };
+
+        // registry array key used to look an object up by its registry index
+        this._registryKeys = {
+            shader: 'shaders',
+            vao: 'vaos',
+            fbo: 'fbos',
+            texture: 'textures',
+            stencil: 'stencilBuffers',
+            scene: 'scenes',
+            container: 'containers',
+            timeline: 'timelines',
+            skeleton: 'skeletons',
+            animation: 'animations',
+            material: 'materials',
+            mesh: 'meshes',
+            node: 'nodes',
+            clip: 'clips'
         };
 
        this._globalTypes = new Set([
@@ -111,8 +131,26 @@ export class InspectorHandlers {
     }
 
 
+    /*
+    Name of a registry object by its registry index
+    */
+    Inspector_GetName({ TYPE, INDEX }) {
+        const key = this._registryKeys[TYPE];
+        if (!key) return "";
+
+        const i = Number(INDEX);
+        if (!Number.isInteger(i) || i < 0) return "";
+
+        const object = this.registry?.get(key, i) ?? null;
+        return typeof object?.name === "string" ? object.name : "";
+    }
+
     Inspector_ConsolePrint() {
-        console.log(this);
+        console.log(`Vapor3D v${VAPOR3D_VERSION}`);
+        console.log("registry:", this.registry);
+        console.log("engine:", this.engine);
+        console.log("scene:", this.sceneHandler);
+        console.log("timeline:", this.timelineHandler);
     }
 
     _findNodeInTree(root, name, meshOnly = false) {

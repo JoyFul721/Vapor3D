@@ -22,11 +22,15 @@ import { Registry } from "./lib/Registry/Registry.js";
 import { Math3D } from "./lib/index.js";
 import { SafeArray } from "./lib/Tools/SafeArray.js";
 
+import { VAPOR3D_VERSION } from "./version.js";
+
 (function (Scratch) {
     "use strict";
 
     // in general times you should never disable it
     const enableCompiler = true;
+
+    console.log(`Vapor3D v${VAPOR3D_VERSION}`);
 
     if (!Scratch.extensions.unsandboxed)
         throw new Error("Vapor3D must run unsandboxed");

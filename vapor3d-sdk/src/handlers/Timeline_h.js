@@ -28,7 +28,7 @@ export class TimelineHandlers {
             Number(TARGET_INDEX),
         );
         if (!target) return -1;
-        const timeline = new Timeline(TYPE, target);
+        const timeline = new Timeline(TYPE, target, NAME);
         const index = this.registry.allocate("timelines", timeline);
         timeline.registryIndex = index;
         this.timelinesMap.set(NAME, index);

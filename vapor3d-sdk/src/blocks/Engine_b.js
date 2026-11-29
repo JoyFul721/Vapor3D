@@ -68,8 +68,8 @@ export const EngineMenus = {
 
         Inspector_GlobalType: [
                 { text: "Shader", value: "shader" },
-                { text: "Vao", value: "vao" },
-                { text: "Fbo", value: "fbo" },
+                { text: "VAO", value: "vao" },
+                { text: "FBO", value: "fbo" },
                 { text: "Texture", value: "texture" },
                 { text: "Stencil", value: "stencil" },
                 { text: "Scene", value: "scene" },
@@ -88,6 +88,22 @@ export const EngineMenus = {
                 { text: "Skeleton", value: "skeleton" },
                 { text: "Animation", value: "animation" },
                 { text: "Material", value: "material" }
+        ],
+        Inspector_RegistryType: [
+                { text: "Shader", value: "shader" },
+                { text: "VAO", value: "vao" },
+                { text: "FBO", value: "fbo" },
+                { text: "Texture", value: "texture" },
+                { text: "Stencil", value: "stencil" },
+                { text: "Scene", value: "scene" },
+                { text: "Container", value: "container" },
+                { text: "Timeline", value: "timeline" },
+                { text: "Skeleton", value: "skeleton" },
+                { text: "Animation", value: "animation" },
+                { text: "Material", value: "material" },
+                { text: "Mesh", value: "mesh" },
+                { text: "Node", value: "node" },
+                { text: "Clip", value: "clip" }
         ],
         canvasSize: ["width", "height"],
 };

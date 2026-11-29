@@ -109,6 +109,7 @@ export class LoaderHandlers {
         if (!loader) return -1;
         try {
             const tex = await loader.loadTexture(U);
+            tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
@@ -125,6 +126,7 @@ export class LoaderHandlers {
         if (!costume) return -1;
         try {
             const tex = await loader.loadTextureFromSource(new Blob([costume.asset.data]));
+            tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
@@ -139,6 +141,7 @@ export class LoaderHandlers {
         if (!loader) return -1;
         try {
             const tex = await loader.loadTextureKTX(U);
+            tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
@@ -153,6 +156,7 @@ export class LoaderHandlers {
         if (!loader) return -1;
         try {
             const tex = await loader.loadHDRTexture(U);
+            tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
@@ -167,6 +171,7 @@ export class LoaderHandlers {
         if (!loader) return -1;
         try {
             const tex = await loader.loadTextureDDS(U);
+            tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;

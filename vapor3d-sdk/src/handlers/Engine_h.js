@@ -108,6 +108,7 @@ export class EngineHandlers {
         if (!this.core) return -1;
         const shader = new Shader(this.core.gl, VS, FS);
         if (!shader.program) return -1;
+        shader.name = NAME;
         const index = this.registry.allocate('shaders', shader);
         this.shadersMap.set(NAME, index);
         return index;
@@ -180,6 +181,7 @@ export class EngineHandlers {
     FBO_Create({ NAME }) {
         if (!this.core) return -1;
         const fbo = new Framebuffer(this.core.gl);
+        fbo.name = NAME;
         const index = this.registry.allocate('fbos', fbo);
         this.fbosMap.set(NAME, index);
         return index;
@@ -206,6 +208,7 @@ export class EngineHandlers {
         if (!this.core) return -1;
         const sb = new Stencilbuffer(this.core.gl);
         if (!sb.id) return -1;
+        sb.name = NAME;
         sb.allocate(W, H, FORMAT);
         const index = this.registry.allocate('stencilBuffers', sb);
         this.stencilBuffersMap.set(NAME, index);
@@ -257,7 +260,9 @@ export class EngineHandlers {
     // VAO
     VAO_CreateEmpty({ NAME }) {
         if (!this.core) return -1;
-        const index = this.registry.allocate('vaos', new VAO(this.core.gl));
+        const vao = new VAO(this.core.gl);
+        vao.name = NAME;
+        const index = this.registry.allocate('vaos', vao);
         this.vaosMap.set(NAME, index);
         return index;
     }
@@ -312,19 +317,25 @@ export class EngineHandlers {
     }
     VAO_CreateScreenQuad({ NAME }) {
         if (!this.core) return -1;
-        const index = this.registry.allocate('vaos', VAO.createScreenQuad(this.core.gl));
+        const vao = VAO.createScreenQuad(this.core.gl);
+        vao.name = NAME;
+        const index = this.registry.allocate('vaos', vao);
         this.vaosMap.set(NAME, index);
         return index;
     }
     VAO_CreateCube({ NAME }) {
         if (!this.core) return -1;
-        const index = this.registry.allocate('vaos', VAO.createCube(this.core.gl));
+        const vao = VAO.createCube(this.core.gl);
+        vao.name = NAME;
+        const index = this.registry.allocate('vaos', vao);
         this.vaosMap.set(NAME, index);
         return index;
     }
     VAO_CreateSphere({ NAME, LAT, LON }) {
         if (!this.core) return -1;
-        const index = this.registry.allocate('vaos', VAO.createSphere(this.core.gl, LAT, LON));
+        const vao = VAO.createSphere(this.core.gl, LAT, LON);
+        vao.name = NAME;
+        const index = this.registry.allocate('vaos', vao);
         this.vaosMap.set(NAME, index);
         return index;
     }
@@ -411,6 +422,7 @@ export class EngineHandlers {
         if (!this.core) return -1;
         const conf = Utils.getFormatConfig(this.core.gl, FORMAT);
         const tex = new Texture2D(this.core.gl);
+        tex.name = NAME;
         tex.uploadEmpty(W, H, conf.internal, conf.format, conf.type);
         const index = this.registry.allocate('textures', tex);
         this.texturesMap.set(NAME, index);
@@ -420,6 +432,7 @@ export class EngineHandlers {
         if (!this.core) return -1;
         const conf = Utils.getFormatConfig(this.core.gl, FORMAT);
         const tex = new TextureCube(this.core.gl);
+        tex.name = NAME;
         tex.uploadEmpty(SIZE, conf.internal, conf.format, conf.type);
         const index = this.registry.allocate('textures', tex);
         this.texturesMap.set(NAME, index);
