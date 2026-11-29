@@ -83,9 +83,11 @@ export class LoaderHandlers {
             }
 
             for (const index of result.animations) targetScene.addAnimation(index);
+            /* 
             console.log(
                 `Vapor3D: ${result.animations.length} animation(s) from "${U}" registered to Scene ${SCENE_INDEX}.`,
             );
+            */
             return result.animations[0] ?? -1;
         } catch (e) {
             console.error("Vapor3D: CAST Load Error:", e);
@@ -166,11 +168,15 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_dds_url({ NAME, U }) {
+    async Loader_load_dds_url({ NAME, U, DECOMPRESS }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
+        // 默认解压为 RGBA8
+        const decompress = DECOMPRESS === undefined || DECOMPRESS === null
+            ? true
+            : String(DECOMPRESS).toLowerCase() !== 'false';
         try {
-            const tex = await loader.loadTextureDDS(U);
+            const tex = await loader.loadTextureDDS(U, { decompress });
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);

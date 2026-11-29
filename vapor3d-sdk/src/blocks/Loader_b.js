@@ -64,10 +64,11 @@ export const LoaderBlocks = [
     {
         opcode: "Loader_load_dds_url",
         blockType: "reporter",
-        text: "Loader.loadDDS [U] [NAME]",
+        text: "Loader.loadDDS [U] [NAME] decompress [DECOMPRESS]",
         arguments: {
             U: { type: "string", defaultValue: "https://example.com/texture.dds" },
-            NAME: { type: "string", defaultValue: "texDDS1" }
+            NAME: { type: "string", defaultValue: "texDDS1" },
+            DECOMPRESS: { type: "string", menu: "boolMenu", defaultValue: "false" }
         }
     },
 
