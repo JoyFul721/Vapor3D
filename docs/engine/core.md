@@ -36,9 +36,9 @@ Vapor3D 选择使用独立的 DOM 画布覆盖在 Scratch 舞台上，直接显�
 
 创建第一个管理图层时会隐藏独立画布，销毁最后一个图层或重置资源时会恢复独立画布。
 
-### 降低图层提交开销
+### 如何降低图层提交开销？
 
-- 单个动态 3D 图层可用 `present latest screen frame when 3D layer … is drawn`。Gandi 请求图层纹理时才上传，期间多次提交会合并成一次。它读取届时屏幕缓冲区里的最新画面，适用于同一相机和同一输出图层。需要在同一舞台帧内保存不同相机画面、保留某一时刻的快照或立即共享画面时，使用 `present screen frame`。
+- 单个动态 3D 图层可用 `present latest screen frame when 3D layer … is drawn`。Gandi 请求图层纹理时才上传，期间多次提交会合并成一次。其读取届时屏幕缓冲区里的最新画面，适用于同一相机和同一输出图层。需要在同一舞台帧内保存不同相机画面、保留某一时刻的快照或立即共享画面时，使用 `present screen frame`。
 - 当画面只在场景或状态改变时刷新，用 `present screen frame … if revision … changed` 提交。由作品在画面改变时更新版本号，版本号相同的重复调用会复用上一帧。可在 `Core.updateLayer` 之后，用 `does 3D layer … need frame for revision …?` 跳过整次 3D 绘制。分辨率改变后会请求一帧新尺寸的画面。
 - 用 `present screen region` 更新静止背景上的局部变化。坐标以渲染画布的左上角为原点，使用渲染像素。提交范围须覆盖本次所有变化，包括物体移动前后的位置。第一次提交或尺寸变化时会提交完整画面。支持局部上传的宿主会保留区域外原有像素，WebGL 1 宿主使用整帧上传。
 - 用 `share current 3D frame from layer` 让两个已创建图层显示同一份快照。接收层直接使用同一张舞台纹理。两个图层仍可分别排序和更新。来源层再次提交时，接收层会保留旧快照，直到再次共享或提交新画面。
