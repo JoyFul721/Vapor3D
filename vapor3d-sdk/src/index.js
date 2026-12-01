@@ -102,7 +102,11 @@ import { Registry } from './lib/Registry/Registry.js';
                 id: 'vapor3D',
                 name: 'Vapor 3D',
                 color1: "#2f2f36",
+                color2: "#2f2f36",
                 hideFromPalette: true,
+                // Labels and separators are only needed by the custom category
+                // XML below. The host treats them as blocks and passes their
+                // undefined text through xmlEscape, which breaks strict hosts.
                 blocks: [
                     ...InspectorBlocks,
                     "---",
@@ -119,7 +123,7 @@ import { Registry } from './lib/Registry/Registry.js';
                     ...CubeCameraBlocks,
                     "---",
                     ...TextBlocks,
-                ],
+                ].filter(block => block && typeof block === 'object' && block.opcode),
                 menus: {
                     ...EngineMenus,
                 }
@@ -132,16 +136,29 @@ import { Registry } from './lib/Registry/Registry.js';
     // 包映射，侧边栏分类注入
     // ==========================================
     const originalGetBlocksXML = vm.runtime.getBlocksXML;
+    const escapeXML = value => String(value ?? '').replace(/[&<>"]/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+    }[ch]));
 
     vm.runtime.getBlocksXML = function (target) {
-        const res = originalGetBlocksXML.call(this, target);
+        let res;
+        try {
+            res = originalGetBlocksXML.call(this, target);
+        } catch (e) {
+            console.warn('Vapor3D: failed to read the host block XML', e);
+            return [];
+        }
+
+        if (!Array.isArray(res)) return res;
 
         try {
             if (!this._blockInfo || !Array.isArray(this._blockInfo)) return res;
 
             const ext = this._blockInfo.find(info => info && info.id === "vapor3D");
-
-            if (!ext || !ext.blocks) return res;
+            if (!ext || !Array.isArray(ext.blocks)) return res;
 
             const allBlocks = ext.blocks;
 
@@ -162,7 +179,7 @@ import { Registry } from './lib/Registry/Registry.js';
                 const groupXml = group.data.map(def => {
                     if (def === "---") return '<sep gap="36"/>';
                     if (typeof def === 'object' && def.blockType === 'label') {
-                        return `<label text="${def.text}"/>`;
+                        return `<label text="${escapeXML(def.text)}"/>`;
                     }
                     if (def.opcode) {
                         const b = allBlocks.find(ab => ab && ab.info && ab.info.opcode === def.opcode);
@@ -173,15 +190,17 @@ import { Registry } from './lib/Registry/Registry.js';
                 }).join('');
 
                 if (groupXml) {
+                    const name = escapeXML(group.name);
+                    const color = escapeXML(group.color);
                     res.push({
                         id: `v3d_cat_${group.name.toLowerCase()}`,
-                        xml: `<category name="${group.name}" id="v3d_cat_${group.name.toLowerCase()}" colour="${group.color}" secondaryColour="${group.color}">${groupXml}</category>`
+                        xml: `<category name="${name}" id="v3d_cat_${group.name.toLowerCase()}" colour="${color}" secondaryColour="${color}">${groupXml}</category>`
                     });
                 }
             });
 
             return res.map(item => {
-                if (item.id === "vapor3D") {
+                if (item && item.id === "vapor3D") {
                     // 保留 Vapor 3D 的名字，但清空其内部积木
                     // 占位符，防止 ccw 发布检查时报错
                     return {

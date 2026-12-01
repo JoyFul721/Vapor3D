@@ -1,10 +1,13 @@
 import { Shader, VAO, Texture2D, TextureCube, Framebuffer, Utils } from '../lib/index.js';
+import { Core } from '../lib/Engine/Core.js';
+import { StageLayers } from '../lib/Engine/StageLayers.js';
 
 export class EngineHandlers {
     constructor(Scratch, registry) {
         this.vm = Scratch.vm;
         this.registry = registry;
         this.core = null;
+        this.stageLayers = null;
         this.activeShader = null;
 
         this.scene = null;
@@ -63,7 +66,6 @@ export class EngineHandlers {
 
     gl_Init() {
         if (this.core) return;
-        const { Core } = require('../lib/Engine/Core.js');
         this.core = new Core();
         const mainCanvas = this.vm.renderer.canvas;
         if (mainCanvas && mainCanvas.parentElement) {
@@ -73,6 +75,7 @@ export class EngineHandlers {
     }
 
     gl_ResetResources() {
+        this.stageLayers?.clear();
         for (const map of [this.shadersMap, this.vaosMap, this.texturesMap, this.fbosMap, this.stencilBuffersMap]) {
             map.clear();
         }
@@ -87,6 +90,48 @@ export class EngineHandlers {
         // this.vm.runtime.requestRedraw();
         // return new Promise(r => requestAnimationFrame(r)); // 这个可以蹭到 scratch vm 的锁帧效果
         // 但是，对于性能不够无法上 60 帧的项目，取消注释后会进入挂起死循环，整个编辑器未响应
+    }
+
+    Layer_Create({ NAME, LEVEL, PRIORITY }) {
+        const renderer = this.vm.renderer;
+        if (!renderer?.layerManager?.rootFolder) return;
+        this.gl_Init();
+        this.stageLayers ??= new StageLayers(renderer, this.core,
+            () => this.vm.runtime.requestRedraw?.());
+        this.stageLayers.create(String(NAME ?? '').trim(), String(LEVEL ?? '').trim(), Number(PRIORITY));
+    }
+
+    Layer_SetOrder({ NAME, LEVEL, PRIORITY }) {
+        this.stageLayers?.setOrder(String(NAME ?? '').trim(), String(LEVEL ?? '').trim(), Number(PRIORITY));
+    }
+
+    Layer_Present({ NAME }) {
+        this.stageLayers?.present(String(NAME ?? '').trim());
+    }
+
+    Layer_PresentLatest({ NAME }) {
+        this.stageLayers?.presentLatest(String(NAME ?? '').trim());
+    }
+
+    Layer_PresentIfChanged({ NAME, REVISION }) {
+        this.stageLayers?.present(String(NAME ?? '').trim(), String(REVISION ?? ''));
+    }
+
+    Layer_NeedsFrame({ NAME, REVISION }) {
+        return this.stageLayers?.needsFrame(String(NAME ?? '').trim(), String(REVISION ?? '')) ?? false;
+    }
+
+    Layer_PresentRegion({ NAME, X, Y, WIDTH, HEIGHT }) {
+        this.stageLayers?.present(String(NAME ?? '').trim(), undefined,
+            [Number(X), Number(Y), Number(WIDTH), Number(HEIGHT)]);
+    }
+
+    Layer_ShareFrame({ SOURCE, TARGET }) {
+        this.stageLayers?.shareFrame(String(SOURCE ?? '').trim(), String(TARGET ?? '').trim());
+    }
+
+    Layer_Destroy({ NAME }) {
+        this.stageLayers?.destroy(String(NAME ?? '').trim());
     }
 
     // Shader
