@@ -30,6 +30,7 @@ Vapor3D 选择使用独立的 DOM 画布覆盖在 Scratch 舞台上，直接显�
 ## Gandi 图层管理
 
 当在 Gandi 启用拓展图层管理后，可以使用相关积木。
+这些积木位于 Vapor3D 工具箱的独立「Gandi Layers」分类。
 用 `create 3D layer [World] in level [3D] priority [0]` 可以创建舞台图层。层级留空时使用 Gandi 当前的默认层级。用 `move 3D layer` 可以调整层级和层级内的优先级，排序规则由图层管理决定。
 
 每帧先执行 `Core.updateLayer` 同步画布尺寸，再绘制到屏幕缓冲区，最后执行 `present screen frame to 3D layer [World]`。使用离屏 FBO 时，先将结果绘制到屏幕缓冲区。每个命名图层保留其最近提交的画面，可以分别渲染和提交。提交会把画布内容传到舞台渲染器的 WebGL 纹理。

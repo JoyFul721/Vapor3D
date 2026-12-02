@@ -1,4 +1,5 @@
 import { EngineBlocks, EngineMenus } from "./blocks/Engine_b.js";
+import { GandiLayersBlocks } from "./blocks/GandiLayers_b.js";
 import { SceneBlocks } from "./blocks/Scene_b.js";
 import { LoaderBlocks } from "./blocks/Loader_b.js";
 import { Math3DBlocks } from "./blocks/Math3D_b.js";
@@ -8,6 +9,7 @@ import { TimelineBlocks } from "./blocks/Timeline_b.js";
 import { InspectorBlocks } from "./blocks/Inspector_b.js";
 
 import { EngineHandlers } from "./handlers/Engine_h.js";
+import { GandiLayersHandlers } from "./handlers/GandiLayers_h.js";
 import { SceneHandlers } from "./handlers/Scene_h.js";
 import { LoaderHandlers } from "./handlers/Loader_h.js";
 import { Math3DHandlers } from "./handlers/Math3D_h.js";
@@ -69,6 +71,7 @@ import { VAPOR3D_VERSION } from "./version.js";
         constructor() {
             const registry = new Registry();
             this.engineHandlers = new EngineHandlers(Scratch, registry);
+            this.gandiLayersHandlers = new GandiLayersHandlers(this.engineHandlers);
             this.sceneHandlers = new SceneHandlers(
                 this.engineHandlers,
                 registry,
@@ -185,7 +188,7 @@ import { VAPOR3D_VERSION } from "./version.js";
                 );
 
                 this.sceneHandlers.Scene_DestroyAll();
-                this.engineHandlers.gl_ResetResources();
+                this.gl_ResetResources();
 
                 /*
                 if (this.engineHandlers.core) {
@@ -210,6 +213,7 @@ import { VAPOR3D_VERSION } from "./version.js";
             };
 
             bindMethods(this.engineHandlers);
+            bindMethods(this.gandiLayersHandlers);
             bindMethods(this.sceneHandlers);
             bindMethods(this.loaderHandlers);
             bindMethods(this.inspectorHandlers);
@@ -217,6 +221,11 @@ import { VAPOR3D_VERSION } from "./version.js";
             bindMethods(this.cubeCameraHandlers);
             bindMethods(this.textHandlers);
             bindMethods(this.timelineHandlers);
+
+            this.gl_ResetResources = () => {
+                this.gandiLayersHandlers.clearLayers();
+                this.engineHandlers.gl_ResetResources();
+            };
         }
 
         getInfo() {
@@ -233,6 +242,8 @@ import { VAPOR3D_VERSION } from "./version.js";
                     ...InspectorBlocks,
                     "---",
                     ...EngineBlocks,
+                    "---",
+                    ...GandiLayersBlocks,
                     "---",
                     ...SceneBlocks,
                     "---",
@@ -290,6 +301,7 @@ import { VAPOR3D_VERSION } from "./version.js";
             const groupDefinitions = [
                 { name: "Inspector",  data: InspectorBlocks,  color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Engine",     data: EngineBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
+                { name: "Gandi Layers", data: GandiLayersBlocks, color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Scene",      data: SceneBlocks,      color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Timeline",   data: TimelineBlocks,   color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Loader",     data: LoaderBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
@@ -327,9 +339,10 @@ import { VAPOR3D_VERSION } from "./version.js";
                     .join("");
 
                 if (groupXml) {
+                    const categoryId = `v3d_cat_${group.name.toLowerCase().replaceAll(" ", "_")}`;
                     newCategories.push({
-                        id: `v3d_cat_${group.name.toLowerCase()}`,
-                        xml: `<category name="${escapeXML(group.name)}" id="v3d_cat_${group.name.toLowerCase()}" colour="${escapeXML(group.color)}" secondaryColour="${escapeXML(group.secondary)}">${groupXml}</category>`,
+                        id: categoryId,
+                        xml: `<category name="${escapeXML(group.name)}" id="${categoryId}" colour="${escapeXML(group.color)}" secondaryColour="${escapeXML(group.secondary)}">${groupXml}</category>`,
                     });
                 }
             });
