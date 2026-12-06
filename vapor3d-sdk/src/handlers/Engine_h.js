@@ -1,8 +1,10 @@
 import { Core, Shader, VAO, Texture2D, TextureCube, Framebuffer, Stencilbuffer, Utils } from '../lib/index.js';
+import { installFrameHook } from '../lib/Engine/FrameHook.js';
 
 export class EngineHandlers {
     constructor(Scratch, registry) {
         this.vm = Scratch.vm;
+        this.runtime = this.vm.runtime || Scratch.runtime;
         this.registry = registry;
         this.core = null;
         this.activeShader = null;
@@ -63,27 +65,31 @@ export class EngineHandlers {
     }
     
     gl_Init() {
-        if (this.core) return;
-        const mainCanvas = this.vm.renderer && this.vm.renderer.canvas;
-        if (!mainCanvas || !mainCanvas.parentElement) return;
+        if (this.core) return true;
+        const renderer = this.vm.renderer;
+        const gl = renderer && (renderer.gl || renderer._gl);
+        if (!gl) return false;
 
-        this.core = new Core();
-        mainCanvas.after(this.core.canvas);
-        this.core.resize(mainCanvas.width, mainCanvas.height);
-    }
-    
-    ensureAttached() {
-        if (!this.core) return false;
-        const mainCanvas = this.vm.renderer && this.vm.renderer.canvas;
-        if (!mainCanvas || !mainCanvas.parentElement) return false;
+        if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) {
+            throw new Error(
+                'Vapor3D requires a WebGL2 context.',
+            );
+        }
 
-        if (!this.core.canvas.isConnected) {
-            mainCanvas.parentElement.insertBefore(this.core.canvas, mainCanvas.nextSibling);
+        this.core = new Core(gl, gl.canvas);
+        this.frameHook = installFrameHook(renderer, this.runtime, this.core);
+        if (gl.canvas && typeof gl.canvas.addEventListener === 'function') {
+            gl.canvas.addEventListener('webglcontextlost', () => {
+                try {
+                    this.core?.reset();
+                } catch (e) {}
+            });
         }
         return true;
     }
 
     gl_ResetResources() {
+        this.core?.reset();
         for (const map of [this.shadersMap, this.vaosMap, this.texturesMap, this.fbosMap, this.stencilBuffersMap]) {
             map.clear();
         }
@@ -92,9 +98,14 @@ export class EngineHandlers {
         this.registry?.clear?.();
     }
 
+    // Commits the current frame; replayed once in the host draw pass.
     gl_Present() {
-        if (!this.ensureAttached()) return;
-        this.core.resize(this.vm.renderer.canvas.width, this.vm.renderer.canvas.height);
+        this.core?.present();
+    }
+
+    // Starts a new frame segment.
+    gl_BeginFrame() {
+        this.core?.beginFrame();
     }
 
     gl_GetCanvasSize({ SIZE }) {
