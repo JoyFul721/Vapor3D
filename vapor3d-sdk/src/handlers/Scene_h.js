@@ -412,7 +412,7 @@ export class SceneHandlers {
     Scene_MeshNodeIsSkinned({ NODE_IDX }) {
         const node = this._get("nodes", NODE_IDX);
         if (!node) return -1;
-        return node.isSkinned ? 1 : 0;
+        return node.skinned ? 1 : 0;
     }
 
     Scene_MeshNodeUploadMatrix({ NODE_IDX, UNIFORM } = {}) {
@@ -435,7 +435,7 @@ export class SceneHandlers {
     Scene_MeshNodeIsVisible({ NODE_IDX }) {
         const node = this._get("nodes", NODE_IDX);
         if (!node) return 0;
-        return node.isVisible ? 1 : 0;
+        return node.visible ? 1 : 0;
     }
 
     Scene_MeshNodeSetVisible({ NODE_IDX, VISIBLE, RECURSIVE }) {
@@ -449,13 +449,13 @@ export class SceneHandlers {
         if (String(RECURSIVE) === "true") {
             this._setVisibleTree(node, v);
         } else {
-            node.isVisible = v;
+            node.visible = v;
         }
     }
 
     _setVisibleTree(node, v) {
         if (!node) return;
-        node.isVisible = v;
+        node.visible = v;
         for (const child of node.children ?? []) this._setVisibleTree(child, v);
     }
 

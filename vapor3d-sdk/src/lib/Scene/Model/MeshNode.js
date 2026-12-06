@@ -10,9 +10,9 @@ export class MeshNode extends TransformNode {
         super(name);
 
         this.mesh = mesh;      // shared Mesh template
-        this.isVisible = true;
+        this.visible = true;
 
-        this.isSkinned = false;
+        this.skinned = false;
         this.skeleton = null;
 
         this.hasLightmap = false;

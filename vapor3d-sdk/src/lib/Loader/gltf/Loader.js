@@ -352,7 +352,7 @@ export class Loader extends LoaderBase {
                 if (vNode instanceof MeshNode) {
                     if (nDef.skin !== undefined && skeletons[nDef.skin]) {
                         vNode.skeleton = skeletons[nDef.skin];
-                        vNode.isSkinned = true;
+                        vNode.skinned = true;
                     }
                     meshNodesList.push(vNode);
                 }

@@ -385,7 +385,7 @@ export class CastLoader extends LoaderBase {
 
                 if (skin) {
                     meshNode.skeleton = skin.skeleton;
-                    meshNode.isSkinned = true;
+                    meshNode.skinned = true;
                 }
 
                 meshNodesList.push(meshNode);

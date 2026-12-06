@@ -168,15 +168,11 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_dds_url({ NAME, U, DECOMPRESS }) {
+    async Loader_load_dds_url({ NAME, U }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
-        // 默认解压为 RGBA8
-        const decompress = DECOMPRESS === undefined || DECOMPRESS === null
-            ? true
-            : String(DECOMPRESS).toLowerCase() !== 'false';
         try {
-            const tex = await loader.loadTextureDDS(U, { decompress });
+            const tex = await loader.loadTextureDDS(U);
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);

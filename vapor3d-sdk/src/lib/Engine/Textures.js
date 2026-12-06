@@ -65,10 +65,6 @@ function resolveBCFormat(gl, { format, srgb, signed }) {
     return desc.unorm;
 }
 
-export function resolveCompressedFormat(gl, dds) {
-    return resolveBCFormat(gl, dds);
-}
-
 export class Texture {
     constructor(gl) {
         this.name = null;
@@ -223,26 +219,6 @@ export class Texture2D extends Texture {
         gl.texParameteri(this.target, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
         this.setWrap("S", "REPEAT");
         this.setWrap("T", "REPEAT");
-    }
-
-    uploadPixels(width, height, pixels, { srgb = false } = {}) {
-        const gl = this.gl;
-        const internalFormat = srgb ? gl.SRGB8_ALPHA8 : gl.RGBA8;
-        this.bind();
-        gl.texImage2D(
-            this.target,
-            0,
-            internalFormat,
-            width,
-            height,
-            0,
-            gl.RGBA,
-            gl.UNSIGNED_BYTE,
-            pixels,
-        );
-        this.width = width;
-        this.height = height;
-        this.internalFormat = internalFormat;
     }
 }
 
