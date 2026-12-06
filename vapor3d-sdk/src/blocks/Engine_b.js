@@ -113,7 +113,8 @@ export const EngineBlocks = [
         { blockType: "label", text: "Core" },
         { opcode: "gl_Init", blockType: "command", text: "Core.init" },
         { opcode: "gl_ResetResources", blockType: "command", text: "Core.resetAll" },
-        { opcode: "gl_Present", blockType: "command", text: "Core.updateLayer" },
+        { opcode: "gl_BeginFrame", blockType: "command", text: "Core.beginFrame" },
+        { opcode: "gl_Present", blockType: "command", text: "Core.present" },
         { opcode: "gl_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
 
         { blockType: "label", text: "Shader" },
@@ -167,7 +168,7 @@ export const EngineBlocks = [
         { opcode: "Texture_Destroy", blockType: "command", text: "Texture [INDEX] .destroy", arguments: { INDEX: { type: "number" } } },
 
         { blockType: "label", text: "GL States" },
-        { opcode: "gl_Clear", blockType: "command", text: "gl.clear [BIT]", arguments: { BIT: { type: "string", menu: "clearMenu" } } },
+        { opcode: "gl_Clear", blockType: "command", text: "gl.clear [BIT]", arguments: { BIT: { type: "string", menu: "clearMenu", defaultValue: "ALL" } } },
         { opcode: "gl_SetClearColor", blockType: "command", text: "gl.clearColor [R] [G] [B] [A]", arguments: { R: { type: "number" }, G: { type: "number" }, B: { type: "number" }, A: { type: "number" } } },
         { opcode: "ST_Enable", blockType: "command", text: "gl.enable [CAP]", arguments: { CAP: { type: "string", menu: "capMenu" } } },
         { opcode: "ST_Disable", blockType: "command", text: "gl.disable [CAP]", arguments: { CAP: { type: "string", menu: "capMenu" } } },

@@ -1,0 +1,84 @@
+// Replays the Vapor frame inside Scratch's draw pass: after the stage clear,
+// before sprites, so the 3D scene sits underneath them.
+const HOOK_KEY = '__vapor3d_frame_hook__';
+
+export function installFrameHook(renderer, runtime, core) {
+    if (!renderer || typeof renderer.draw !== 'function' || typeof renderer._drawThese !== 'function' || !core) {
+        return null;
+    }
+    if (renderer[HOOK_KEY]) return renderer[HOOK_KEY];
+    if (!Array.isArray(renderer._drawList) || !renderer._projection) {
+        console.warn('Vapor3D: renderer internals not found; 3D frames will not be composited.');
+    }
+
+    const originalDraw = renderer.draw;
+    const originalDrawThese = renderer._drawThese;
+
+    // Touching, silhouette and stamp passes use another draw list or projection.
+    function isMainPass(rendererInstance, drawables, projection) {
+        return drawables === rendererInstance._drawList
+            && projection === rendererInstance._projection;
+    }
+
+    function hookedDraw(...args) {
+        try {
+            core.recorder.commit();
+            if (!this.dirty && core.recorder.hasNewFrame()) this.dirty = true;
+        } catch (e) {
+            // never break the host renderer
+        }
+        return originalDraw.apply(this, args);
+    }
+
+    function hookedDrawThese(drawables, drawMode, projection, opts) {
+        if (isMainPass(this, drawables, projection)) {
+            try {
+                core.replay();
+            } catch (e) {
+                console.error('Vapor3D: frame injection failed', e);
+            }
+        }
+        return originalDrawThese.call(this, drawables, drawMode, projection, opts);
+    }
+
+    renderer.draw = hookedDraw;
+    renderer._drawThese = hookedDrawThese;
+
+    const onBeforeExecute = () => {
+        try {
+            core.recorder.startSegment();
+        } catch (e) {}
+    };
+    const onAfterExecute = () => {
+        try {
+            core.recorder.commit();
+            core.recorder.restoreHostState();
+        } catch (e) {}
+    };
+
+    const canListen = runtime && typeof runtime.on === 'function';
+    if (canListen) {
+        runtime.on('BEFORE_EXECUTE', onBeforeExecute);
+        runtime.on('AFTER_EXECUTE', onAfterExecute);
+    }
+
+    const hook = {
+        dispose() {
+            if (renderer.draw === hookedDraw) delete renderer.draw;
+            if (renderer._drawThese === hookedDrawThese) delete renderer._drawThese;
+            if (canListen && typeof runtime.off === 'function') {
+                runtime.off('BEFORE_EXECUTE', onBeforeExecute);
+                runtime.off('AFTER_EXECUTE', onAfterExecute);
+            }
+            delete renderer[HOOK_KEY];
+        },
+    };
+
+    renderer[HOOK_KEY] = hook;
+    return hook;
+}
+
+export function uninstallFrameHook(renderer) {
+    const hook = renderer && renderer[HOOK_KEY];
+    if (hook) hook.dispose();
+}

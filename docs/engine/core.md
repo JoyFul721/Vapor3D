@@ -4,27 +4,34 @@
 
 ![初始化](/blocks/vapor3D_gl_Init.svg)
 
-初始化 Vapor3D 环境，并创建一个 DOM 覆盖画布，该画布位于 Scratch 原画布之上、Scratch 变量之下。
-::: tip 为什么选择 DOM 覆盖？
-部分 3D 扩展（如 Simpe3D）采用将 WebGL 画布内容每帧拷贝到 Scratch 画布的方式进行显示。这种方式的开销通常很大，在高分辨率下尤其明显，GPU 也容易因为与 CPU 的处理节奏不匹配而出现渲染挂起或周期性卡顿（Pipeline Stall）。
+接管 Scratch 舞台自身的 WebGL2 上下文，不创建额外的画布。之后所有 Vapor3D 的绘制都会在 Scratch 每次重绘舞台时、先于精灵被合成到同一张画布上。
 
-Vapor3D 选择使用独立的 DOM 画布覆盖在 Scratch 舞台上，直接显示 WebGL 渲染结果，避免不必要的开销。
+::: warning 需要 WebGL2
+Vapor3D 依赖 VAO、实例化绘制、浮点纹理等 WebGL2 特性。如果当前环境只提供了 WebGL1 上下文，`Core.init` 会直接报错。
 :::
 
 ## 重置资源
 
 ![重置资源](/blocks/vapor3D_gl_ResetResources.svg)
 
-销毁并清理 Registry 中所有资源。
+销毁并清理 Registry 中所有资源，同时丢弃已录制的帧。
 
-## 更新图层
+## 开始帧
 
-![同步画布](/blocks/vapor3D_gl_Present.svg)
+显式开始一个新的帧段。放在重复循环的开头时，每一轮循环都会成为一个独立帧段，循环结束后只有最后一轮会被 GPU 实际执行。不写也没关系，`Core.present` 和每次 VM 帧都会自动划分帧段。
 
-使 Vapor3D 的 DOM 画布对齐 Scratch舞台。
+## 提交帧
 
-::: warning 注意
-必须在渲染循环中加入「等待 0 秒」积木进行锁帧让步，否则某些情况 GPU 会因渲染速度跟不上 CPU 绘制指令发出速度而挂起或卡死
+![提交帧](/blocks/vapor3D_gl_Present.svg)
+
+结束当前帧段并提交。Vapor3D 会把这一帧所有操作录制到指令栈。
+
+- 同一个 VM 帧内即使循环执行了很多遍，GPU 也只执行最后提交的那一帧；
+- 如果新帧和上一帧完全一致，不会触发重绘，静态场景几乎不消耗 GPU；
+- 深度缓冲和模板缓冲不会被自动清除，需要在每帧绘制前用 `gl.clear` 自行清理（颜色缓冲会被 Scratch 按舞台背景色清除）。
+
+::: tip 不再需要「等待 0 秒」
+绘制指令由 Vapor3D 统一录制并在宿主渲染循环中重放。
 :::
 
 

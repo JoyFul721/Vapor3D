@@ -1,39 +1,45 @@
+import { CommandRecorder } from './CommandRecorder.js';
+
+// Wraps Scratch's own WebGL2 context and routes render calls through the
+// recorder, so a frame can be replayed inside the host draw pass.
 export class Core {
-    constructor() {
-        this.canvas = document.createElement('canvas');
-        this.canvas.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated;z-index:0;';
+    constructor(realGl, canvas) {
+        this.realGl = realGl;
+        this.canvas = canvas;
+        this.recorder = new CommandRecorder(realGl);
+        this.gl = this.recorder.getGl();
 
-        this.gl = this.canvas.getContext('webgl2', {
-            alpha: true, depth: true, stencil: true, antialias: false,
-            preserveDrawingBuffer: true, powerPreference: 'high-performance'
-        });
-
-        if (!this.gl) throw new Error("WebGL2 not supported");
-
-        this.gl.getExtension('OES_texture_float_linear');
-        this.gl.getExtension('OES_texture_half_float_linear');
-        this.gl.getExtension('EXT_color_buffer_float');
+        realGl.getExtension('OES_texture_float_linear');
+        realGl.getExtension('OES_texture_half_float_linear');
+        realGl.getExtension('EXT_color_buffer_float');
     }
 
-    resize(width, height) {
-        if (this.canvas.width !== width || this.canvas.height !== height) {
-            this.canvas.width = width;
-            this.canvas.height = height;
-            this.gl.viewport(0, 0, width, height);
-        }
+    // Runs inside the host's draw pass.
+    replay() {
+        return this.recorder.replay();
+    }
+
+    // Ends the current frame segment.
+    present() {
+        return this.recorder.commit();
+    }
+
+    beginFrame() {
+        this.recorder.startSegment();
+    }
+
+    reset() {
+        this.recorder.reset();
     }
 
     destroy() {
-        if (this.canvas.parentElement) this.canvas.remove();
-        // WebGL context loosely lost
-        const ext = this.gl.getExtension('WEBGL_lose_context');
-        if (ext) ext.loseContext();
+        this.recorder.reset();
     }
 
     // ================= State Management =================
     clear(maskMode) {
         const gl = this.gl;
-        const mask = (maskMode === "ALL")
+        const mask = (maskMode === "ALL" || maskMode === undefined)
             ? (gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT)
             : gl[maskMode];
         gl.clear(mask);
