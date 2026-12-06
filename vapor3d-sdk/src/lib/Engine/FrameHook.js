@@ -31,7 +31,11 @@ export function installFrameHook(renderer, runtime, core) {
     }
 
     function hookedDrawThese(drawables, drawMode, projection, opts) {
-        if (isMainPass(this, drawables, projection)) {
+        // Gandi's first stage pass ends at its post-processing boundary and
+        // draws to an offscreen target. Replay in the final screen pass.
+        const gandiOffscreenPass = this._gandiShaderManager?.isSupported &&
+            opts?.endIndex !== undefined && opts?.startIndex === undefined;
+        if (!gandiOffscreenPass && isMainPass(this, drawables, projection)) {
             try {
                 core.replay();
             } catch (e) {
