@@ -3,8 +3,8 @@
 //
 // Draws/clears are deferred and submitted once per frame. State calls apply
 // immediately (so uploads see the right bindings) and are recorded for replay.
-// Only the last segment committed in a VM step is kept; identical segments are
-// skipped by hash.
+// Only the last segment committed in a VM step is kept. Identical segments
+// leave a clean host stage untouched.
 
 const FNV_OFFSET = 0x811c9dc5;
 const FNV_PRIME = 16777619;
@@ -90,12 +90,26 @@ function isArrayLike(value) {
     return Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView));
 }
 
-function cloneArg(value) {
-    if (Array.isArray(value)) return value.slice();
-    if (isArrayLike(value)) {
-        return typeof value.slice === 'function' ? value.slice() : new value.constructor(value);
+function sameArgument(a, b) {
+    if (Object.is(a, b)) return true;
+    if (!isArrayLike(a) || !isArrayLike(b) || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (!Object.is(a[i], b[i])) return false;
     }
-    return value;
+    return true;
+}
+
+function sameCommands(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        const left = a[i];
+        const right = b[i];
+        if (left.method !== right.method || left.args.length !== right.args.length) return false;
+        for (let j = 0; j < left.args.length; j++) {
+            if (!sameArgument(left.args[j], right.args[j])) return false;
+        }
+    }
+    return true;
 }
 
 function createShadow(gl) {
@@ -192,7 +206,7 @@ export class CommandRecorder {
         this.proxy = this.createProxy();
         this.segment = null;
         this.lastFrame = null;
-        this.replayedHash = 0;
+        this.replayedFrame = null;
         this.objectIds = new WeakMap();
         this.nextObjectId = 1;
         this.shadow = readShadow(realGl);
@@ -242,18 +256,17 @@ export class CommandRecorder {
     }
 
     ensureSegment() {
-        if (!this.segment) this.startSegment();
+        this.segment ??= {
+            initialState: cloneShadow(this.shadow),
+            commands: [],
+            initialStateHash: undefined,
+            hasOutput: false,
+        };
         return this.segment;
     }
 
     startSegment() {
-        this.segment = {
-            initialState: cloneShadow(this.shadow),
-            commands: [],
-            hash: FNV_OFFSET,
-            hasOutput: false,
-        };
-        return this.segment;
+        this.segment = null;
     }
 
     applyState(method, args) {
@@ -271,38 +284,21 @@ export class CommandRecorder {
     }
 
     pushCommand(method, args) {
-        const segment = this.segment;
-        let hash = mixString(segment.hash, method);
-        const cloned = new Array(args.length);
+        // Proxy calls supply a fresh rest array. Only array-valued arguments
+        // need a snapshot, since callers can change them before replay.
+        let snapshot = args;
         for (let i = 0; i < args.length; i++) {
             const arg = args[i];
-            hash = this.mixArg(hash, arg);
-            cloned[i] = cloneArg(arg);
+            if (!isArrayLike(arg)) continue;
+            if (snapshot === args) snapshot = args.slice();
+            snapshot[i] = typeof arg.slice === 'function' ? arg.slice() : new arg.constructor(arg);
         }
-        segment.hash = hash;
-        segment.commands.push({ method, args: cloned });
+        this.segment.commands.push({ method, args: snapshot });
     }
 
-    mixArg(hash, arg) {
-        if (arg === null) return mixInt(hash, 0x6e756c6c);
-        if (arg === undefined) return mixInt(hash, 0x756e6465);
-        switch (typeof arg) {
-            case 'number':
-                return mixNumber(hash, arg);
-            case 'boolean':
-                return mixInt(hash, arg ? 1 : 2);
-            case 'string':
-                return mixString(hash, arg);
-            case 'object':
-                if (isArrayLike(arg)) {
-                    hash = mixInt(hash, arg.length);
-                    for (let i = 0; i < arg.length; i++) hash = mixNumber(hash, Number(arg[i]));
-                    return hash;
-                }
-                return mixInt(hash, this.refId(arg));
-            default:
-                return mixInt(hash, 0);
-        }
+    getInitialStateHash(frame) {
+        frame.initialStateHash ??= this.hashShadow(frame.initialState);
+        return frame.initialStateHash;
     }
 
     updateShadow(method, args) {
@@ -446,13 +442,17 @@ export class CommandRecorder {
         // previous frame avoids wiping the 3D scene when a script touches GL
         // state outside its draw loop.
         if (!segment || !segment.hasOutput) return false;
-        segment.hash = mixInt(segment.hash, this.hashShadow(segment.initialState));
         this.lastFrame = segment;
         return true;
     }
 
     hasNewFrame() {
-        return !!this.lastFrame && this.lastFrame.hash !== this.replayedHash;
+        const { lastFrame, replayedFrame } = this;
+        if (!lastFrame || lastFrame === replayedFrame) return false;
+        // The host only needs a comparison when its stage is otherwise clean.
+        return !replayedFrame
+            || !sameCommands(lastFrame.commands, replayedFrame.commands)
+            || this.getInitialStateHash(lastFrame) !== this.getInitialStateHash(replayedFrame);
     }
 
     replay() {
@@ -471,12 +471,12 @@ export class CommandRecorder {
                 if (typeof fn !== 'function') continue;
                 fn.apply(gl, command.args);
             }
-            this.replayedHash = frame.hash;
+            this.replayedFrame = frame;
             return true;
         } catch (e) {
             console.error('Vapor3D: failed to replay the 3D frame', e);
             this.lastFrame = null;
-            this.replayedHash = 0;
+            this.replayedFrame = null;
             return false;
         } finally {
             this.restoreHostState();
@@ -553,7 +553,7 @@ export class CommandRecorder {
         this.restoreHostState();
         this.segment = null;
         this.lastFrame = null;
-        this.replayedHash = 0;
+        this.replayedFrame = null;
         this.shadow = readShadow(this.realGl);
     }
 }

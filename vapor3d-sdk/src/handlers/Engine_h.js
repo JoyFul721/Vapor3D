@@ -1,6 +1,9 @@
 import { Core, Shader, VAO, Texture2D, TextureCube, Framebuffer, Stencilbuffer, Utils } from '../lib/index.js';
 import { installFrameHook } from '../lib/Engine/FrameHook.js';
 
+const MAX_CACHED_MATRICES = 32;
+const MAX_MATRIX_TEXT_LENGTH = 2048;
+
 export class EngineHandlers {
     constructor(Scratch, registry) {
         this.vm = Scratch.vm;
@@ -8,6 +11,7 @@ export class EngineHandlers {
         this.registry = registry;
         this.core = null;
         this.activeShader = null;
+        this.matrixTextCache = new Map();
 
         this.scene = null;
 
@@ -94,6 +98,7 @@ export class EngineHandlers {
             map.clear();
         }
         this.activeShader = null;
+        this.matrixTextCache.clear();
         this.scene?.Scene_DestroyAll();
         this.registry?.clear?.();
     }
@@ -133,16 +138,35 @@ export class EngineHandlers {
     Shader_SetMat4({ INDEX, NAME, VAL }, util) {
         const shader = this.registry.get('shaders', INDEX);
         if (!shader) return;
-        const mat = Utils.parseInput(VAL, util);
-        if (mat) {
-            const underlyingMat = mat.underlying;
-            shader.setMat4(
-                NAME,
-                ArrayBuffer.isView(underlyingMat)
-                    ? underlyingMat
-                    : new Float32Array(underlyingMat),
-            );
+
+        // A Scratch list can change between consecutive draws.
+        const literal = typeof VAL === 'string' && VAL.startsWith('[');
+        const cacheable = literal && VAL.length <= MAX_MATRIX_TEXT_LENGTH;
+        let values = cacheable ? this.matrixTextCache.get(VAL) : undefined;
+        if (!values) {
+            let input;
+            if (literal) {
+                try {
+                    input = JSON.parse(VAL);
+                } catch (error) {
+                    console.error('unable to parse array:', error);
+                    return;
+                }
+            } else {
+                const mat = Utils.parseInput(VAL, util);
+                if (!mat) return;
+                input = mat.underlying;
+            }
+            values = ArrayBuffer.isView(input) ? input : new Float32Array(input);
+            if (cacheable && values.length === 16) {
+                const cache = this.matrixTextCache;
+                if (cache.size >= MAX_CACHED_MATRICES) {
+                    cache.delete(cache.keys().next().value);
+                }
+                cache.set(VAL, values);
+            }
         }
+        shader.setMat4(NAME, values);
     }
     Shader_SetVec4({ INDEX, NAME, X, Y, Z, W }) {
         const shader = this.registry.get('shaders', INDEX);

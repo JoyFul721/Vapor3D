@@ -53,10 +53,11 @@ export class Shader {
     }
 
     getUniformLocation(name) {
-        if (!this.locationCache.has(name)) {
-            this.locationCache.set(name, this.gl.getUniformLocation(this.program, name));
-        }
-        return this.locationCache.get(name);
+        const cached = this.locationCache.get(name);
+        if (cached !== undefined) return cached;
+        const location = this.gl.getUniformLocation(this.program, name);
+        this.locationCache.set(name, location);
+        return location;
     }
 
     setMat4(name, matArray) {
