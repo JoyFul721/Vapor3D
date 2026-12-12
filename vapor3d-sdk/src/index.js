@@ -1,4 +1,5 @@
 import { EngineBlocks, EngineMenus } from "./blocks/Engine_b.js";
+import { GandiLayersBlocks } from "./blocks/GandiLayers_b.js";
 import { SceneBlocks } from "./blocks/Scene_b.js";
 import { LoaderBlocks } from "./blocks/Loader_b.js";
 import { Math3DBlocks } from "./blocks/Math3D_b.js";
@@ -8,6 +9,7 @@ import { TimelineBlocks } from "./blocks/Timeline_b.js";
 import { InspectorBlocks } from "./blocks/Inspector_b.js";
 
 import { EngineHandlers } from "./handlers/Engine_h.js";
+import { GandiLayersHandlers } from "./handlers/GandiLayers_h.js";
 import { SceneHandlers } from "./handlers/Scene_h.js";
 import { LoaderHandlers } from "./handlers/Loader_h.js";
 import { Math3DHandlers } from "./handlers/Math3D_h.js";
@@ -75,6 +77,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
         constructor() {
             const registry = new Registry();
             this.engineHandlers = new EngineHandlers(Scratch, registry);
+            this.gandiLayersHandlers = new GandiLayersHandlers(this.engineHandlers);
             this.sceneHandlers = new SceneHandlers(
                 this.engineHandlers,
                 registry,
@@ -192,7 +195,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
                 );
 
                 this.sceneHandlers.Scene_DestroyAll();
-                this.engineHandlers.gl_ResetResources();
+                this.gl_ResetResources();
 
                 /*
                 if (this.engineHandlers.core) {
@@ -217,6 +220,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
             };
 
             bindMethods(this.engineHandlers);
+            bindMethods(this.gandiLayersHandlers);
             bindMethods(this.sceneHandlers);
             bindMethods(this.loaderHandlers);
             // bindMethods(this.castHandlers);
@@ -225,6 +229,11 @@ const EnabledLoaderBlocks = LoaderBlocks;
             bindMethods(this.cubeCameraHandlers);
             bindMethods(this.textHandlers);
             bindMethods(this.timelineHandlers);
+
+            this.gl_ResetResources = () => {
+                this.gandiLayersHandlers.clearLayers();
+                this.engineHandlers.gl_ResetResources();
+            };
         }
 
         getInfo() {
@@ -232,11 +241,17 @@ const EnabledLoaderBlocks = LoaderBlocks;
                 id: "vapor3D",
                 name: "Vapor 3D",
                 color1: "#2f2f36",
+                color2: "#2f2f36",
                 hideFromPalette: true,
+                // Labels and separators are only needed by the custom category
+                // XML below. The host treats them as blocks and passes their
+                // undefined text through xmlEscape, which breaks strict hosts.
                 blocks: [
                     ...InspectorBlocks,
                     "---",
                     ...EngineBlocks,
+                    "---",
+                    ...GandiLayersBlocks,
                     "---",
                     ...SceneBlocks,
                     "---",
@@ -249,7 +264,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
                     ...CubeCameraBlocks,
                     "---",
                     ...TextBlocks,
-                ],
+                ].filter(block => block && typeof block === 'object' && block.opcode),
                 menus: {
                     ...EngineMenus,
                 },
@@ -260,9 +275,23 @@ const EnabledLoaderBlocks = LoaderBlocks;
 
     // 包映射，侧边栏分类注入
     const originalGetBlocksXML = vm.runtime.getBlocksXML;
+    const escapeXML = value => String(value ?? '').replace(/[&<>"]/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+    }[ch]));
 
     vm.runtime.getBlocksXML = function (target) {
-        const res = originalGetBlocksXML.call(this, target);
+        let res;
+        try {
+            res = originalGetBlocksXML.call(this, target);
+        } catch (e) {
+            console.warn('Vapor3D: failed to read the host block XML', e);
+            return [];
+        }
+
+        if (!Array.isArray(res)) return res;
 
         // 注入失败时回退到 res
         try {
@@ -272,7 +301,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
                 (info) => info && info.id === "vapor3D",
             );
 
-            if (!ext || !ext.blocks) return res;
+            if (!ext || !Array.isArray(ext.blocks)) return res;
 
             const allBlocks = ext.blocks;
 
@@ -280,6 +309,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
             const groupDefinitions = [
                 { name: "Inspector",  data: InspectorBlocks,  color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Engine",     data: EngineBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
+                { name: "Gandi Layers", data: GandiLayersBlocks, color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Scene",      data: SceneBlocks,      color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Timeline",   data: TimelineBlocks,   color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Loader",     data: EnabledLoaderBlocks, color: "#2f2f36", secondary: "#1e1e24" },
@@ -300,7 +330,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
                             typeof def === "object" &&
                             def.blockType === "label"
                         ) {
-                            return `<label text="${def.text}"/>`;
+                            return `<label text="${escapeXML(def.text)}"/>`;
                         }
                         if (def.opcode) {
                             const b = allBlocks.find(
@@ -317,9 +347,10 @@ const EnabledLoaderBlocks = LoaderBlocks;
                     .join("");
 
                 if (groupXml) {
+                    const categoryId = `v3d_cat_${group.name.toLowerCase().replaceAll(" ", "_")}`;
                     newCategories.push({
-                        id: `v3d_cat_${group.name.toLowerCase()}`,
-                        xml: `<category name="${group.name}" id="v3d_cat_${group.name.toLowerCase()}" colour="${group.color}" secondaryColour="${group.secondary}">${groupXml}</category>`,
+                        id: categoryId,
+                        xml: `<category name="${escapeXML(group.name)}" id="${categoryId}" colour="${escapeXML(group.color)}" secondaryColour="${escapeXML(group.secondary)}">${groupXml}</category>`,
                     });
                 }
             });
@@ -327,7 +358,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
             if (newCategories.length === 0) return res;
 
             const result = res.map((item) => {
-                if (item.id === "vapor3D") {
+                if (item && item.id === "vapor3D") {
                     // 保留 Vapor 3D 的名字，但清空其内部积木
                     // 占位符，防止 ccw 发布检查时报错
                     return {
