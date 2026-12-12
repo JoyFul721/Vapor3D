@@ -1,4 +1,4 @@
-export const LoaderBlocks = [
+export const GlbBlocks = [
     { blockType: "label", text: "GLB" },
     {
         opcode: "Loader_load_glb",
@@ -11,6 +11,10 @@ export const LoaderBlocks = [
         }
     },
 
+];
+
+// CAST 扩展积木
+export const CastBlocks = [
     { blockType: "label", text: "CAST" },
     {
         opcode: "Loader_load_cast",
@@ -22,7 +26,9 @@ export const LoaderBlocks = [
             NAME: { type: "string", defaultValue: "sample" }
         }
     },
+];
 
+export const TextureBlocks = [
     { blockType: "label", text: "Texture" },
     {
         opcode: "Loader_load_texture_url",
@@ -71,6 +77,9 @@ export const LoaderBlocks = [
         }
     },
 
+];
+
+export const LightmapBlocks = [
     { blockType: "label", text: "Lightmap Data" },
     {
         opcode: "Loader_apply_lightmap_metadata",
@@ -81,5 +90,11 @@ export const LoaderBlocks = [
             CONTAINER_INDEX: { type: "number", defaultValue: 0 }
         }
     },
-    "---", "---"
+];
+
+export const LoaderBlocks = [
+    ...GlbBlocks,
+    ...TextureBlocks,
+    ...LightmapBlocks,
+    "---", "---",
 ];

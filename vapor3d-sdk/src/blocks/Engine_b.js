@@ -113,8 +113,7 @@ export const EngineBlocks = [
         { blockType: "label", text: "Core" },
         { opcode: "gl_Init", blockType: "command", text: "Core.init" },
         { opcode: "gl_ResetResources", blockType: "command", text: "Core.resetAll" },
-        { opcode: "gl_BeginFrame", blockType: "command", text: "Core.beginFrame" },
-        { opcode: "gl_Present", blockType: "command", text: "Core.present" },
+        { opcode: "gl_Frame", blockType: "conditional", text: "Core.frame", branchCount: 1 },
         { opcode: "gl_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
 
         { blockType: "label", text: "Shader" },

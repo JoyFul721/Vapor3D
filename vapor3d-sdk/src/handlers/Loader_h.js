@@ -1,40 +1,32 @@
 // /handlers/Loader_h.js
 
+import { TextureLoader } from '../lib/Loader/TextureLoader.js';
+import { Loader } from '../lib/Loader/gltf/Loader.js';
+
 export class LoaderHandlers {
     constructor(engineHandlers, sceneHandlers) {
         this.engine = engineHandlers;
         this.sceneHandlers = sceneHandlers;
         this.registry = engineHandlers.registry;
-        this._gltfLoader = null;
-        this._castLoader = null;
         this._textureLoader = null;
+        this._gltfLoader = null;
+    }
+
+    _ensureLoaders() {
+        if (this._gltfLoader) return;
+        const gl = this.engine.core.gl;
+        this._textureLoader = new TextureLoader(gl);
+        this._gltfLoader = new Loader(gl, this.registry);
     }
 
     _getTextureLoader() {
-        const gl = this.engine.core.gl;
-        if (!this._textureLoader || this._textureLoader.gl !== gl) {
-            const { TextureLoader } = require('../lib/Loader/TextureLoader.js');
-            this._textureLoader = new TextureLoader(gl);
-        }
+        this._ensureLoaders();
         return this._textureLoader;
     }
 
     _getLoader() {
-        const gl = this.engine.core.gl;
-        if (!this._gltfLoader || this._gltfLoader.gl !== gl) {
-            const { Loader } = require('../lib/Loader/gltf/Loader.js');
-            this._gltfLoader = new Loader(gl, this.registry);
-        }
+        this._ensureLoaders();
         return this._gltfLoader;
-    }
-
-    _getCastLoader() {
-        const gl = this.engine.core.gl;
-        if (!this._castLoader || this._castLoader.gl !== gl) {
-            const { CastLoader } = require('../lib/Loader/cast/CastLoader.js');
-            this._castLoader = new CastLoader(gl, this.registry);
-        }
-        return this._castLoader;
     }
 
     _attachContainer(container, targetScene) {
@@ -57,40 +49,6 @@ export class LoaderHandlers {
             return index;
         } catch (e) {
             console.error("Vapor3D: GLB Load Error:", e);
-            return -1;
-        }
-    }
-
-    /**
-     * 含 modl 的 cast -> 构建 Container 并挂到 Scene，返回 Container Index
-     * 只有 anim 的 cast -> 动画独立注册到 Scene，返回第一个动画的 Registry Index
-     */
-    async Loader_load_cast({ SCENE_INDEX, NAME, U }) {
-        const loader = this._getCastLoader();
-        const targetScene = this.registry.get('scenes', SCENE_INDEX);
-        if (!loader || !targetScene) return -2;
-
-        try {
-            const result = await loader.loadCast(U, NAME);
-            if (!result) return -1;
-
-            if (result.container) {
-                const index = this._attachContainer(result.container, targetScene);
-                if (index >= 0) {
-                    console.log(`Vapor3D: AssetContainer "${NAME}" plugged into Scene ${SCENE_INDEX}:`, result.container);
-                }
-                return index;
-            }
-
-            for (const index of result.animations) targetScene.addAnimation(index);
-            /* 
-            console.log(
-                `Vapor3D: ${result.animations.length} animation(s) from "${U}" registered to Scene ${SCENE_INDEX}.`,
-            );
-            */
-            return result.animations[0] ?? -1;
-        } catch (e) {
-            console.error("Vapor3D: CAST Load Error:", e);
             return -1;
         }
     }
@@ -186,7 +144,6 @@ export class LoaderHandlers {
     Loader_get_status() {
         const active = [];
         if (this._gltfLoader) active.push("glb");
-        if (this._castLoader) active.push("cast");
         return active.length > 0 ? active.join("+") : "idle";
     }
 }

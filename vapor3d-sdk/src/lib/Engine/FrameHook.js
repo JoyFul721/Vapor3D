@@ -21,12 +21,14 @@ export function installFrameHook(renderer, runtime, core) {
     }
 
     function hookedDraw(...args) {
+        // Commit the last VM step before the draw pass reads it.
         try {
             core.recorder.commit();
-            if (!this.dirty && core.recorder.hasNewFrame()) this.dirty = true;
         } catch (e) {
             // never break the host renderer
         }
+        // Scratch skips draw() unless dirty.
+        this.dirty = true;
         return originalDraw.apply(this, args);
     }
 
@@ -37,6 +39,7 @@ export function installFrameHook(renderer, runtime, core) {
             opts?.endIndex !== undefined && opts?.startIndex === undefined;
         if (!gandiOffscreenPass && isMainPass(this, drawables, projection)) {
             try {
+                // Replay every draw so the frame persists.
                 core.replay();
             } catch (e) {
                 console.error('Vapor3D: frame injection failed', e);

@@ -24,6 +24,12 @@ import { SafeArray } from "./lib/Tools/SafeArray.js";
 
 import { VAPOR3D_VERSION } from "./version.js";
 
+// import { CastBlocks } from "./blocks/Loader_b.js";
+// import { CastHandlers } from "./handlers/Cast_h.js";
+
+// 取消上面两行注释后改为 [...LoaderBlocks, ...CastBlocks] 以启用扩展性 cast Loader
+const EnabledLoaderBlocks = LoaderBlocks;
+
 (function (Scratch) {
     "use strict";
 
@@ -78,6 +84,7 @@ import { VAPOR3D_VERSION } from "./version.js";
                 this.sceneHandlers,
                 registry,
             );
+            // this.castHandlers = new CastHandlers(this.loaderHandlers);
             this.mathHandlers = new Math3DHandlers();
             this.cubeCameraHandlers = new CubeCameraHandlers();
             this.textHandlers = new TextHandlers(
@@ -212,6 +219,7 @@ import { VAPOR3D_VERSION } from "./version.js";
             bindMethods(this.engineHandlers);
             bindMethods(this.sceneHandlers);
             bindMethods(this.loaderHandlers);
+            // bindMethods(this.castHandlers);
             bindMethods(this.inspectorHandlers);
             bindMethods(this.mathHandlers);
             bindMethods(this.cubeCameraHandlers);
@@ -234,7 +242,7 @@ import { VAPOR3D_VERSION } from "./version.js";
                     "---",
                     ...TimelineBlocks,
                     "---",
-                    ...LoaderBlocks,
+                    ...EnabledLoaderBlocks,
                     "---",
                     ...Math3DBlocks,
                     "---",
@@ -274,7 +282,7 @@ import { VAPOR3D_VERSION } from "./version.js";
                 { name: "Engine",     data: EngineBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Scene",      data: SceneBlocks,      color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Timeline",   data: TimelineBlocks,   color: "#2f2f36", secondary: "#1e1e24" },
-                { name: "Loader",     data: LoaderBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
+                { name: "Loader",     data: EnabledLoaderBlocks, color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "CubeCamera", data: CubeCameraBlocks, color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Math",       data: Math3DBlocks,     color: "#2f2f36", secondary: "#1e1e24" },
                 { name: "Text",       data: TextBlocks,       color: "#2f2f36", secondary: "#1e1e24" },

@@ -98,14 +98,16 @@ export class EngineHandlers {
         this.registry?.clear?.();
     }
 
-    // Commits the current frame; replayed once in the host draw pass.
-    gl_Present() {
-        this.core?.present();
-    }
-
-    // Starts a new frame segment.
-    gl_BeginFrame() {
-        this.core?.beginFrame();
+    gl_Frame(_, util) {
+        if (!this.core) return;
+        if (util.stackFrame.frameOpen) {
+            util.stackFrame.frameOpen = false;
+            this.core.present();
+        } else {
+            util.stackFrame.frameOpen = true;
+            this.core.beginFrame();
+            util.startBranch(1, true);
+        }
     }
 
     gl_GetCanvasSize({ SIZE }) {
