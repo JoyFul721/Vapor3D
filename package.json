@@ -1,6 +1,6 @@
 {
   "name": "vapor3d",
-  "version": "1.0.0",
+  "version": "5.0",
   "description": "高性能、可编程的 WebGL2 3D 框架。",
   "main": "index.js",
   "directories": {

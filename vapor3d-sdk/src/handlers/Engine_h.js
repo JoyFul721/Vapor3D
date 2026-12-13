@@ -106,11 +106,13 @@ export class EngineHandlers {
     gl_Frame(_, util) {
         if (!this.core) return;
         if (util.stackFrame.frameOpen) {
+            // Exit C block: end the explicit frame.
             util.stackFrame.frameOpen = false;
-            this.core.present();
+            this.core.endExplicitFrame();
         } else {
+            // Enter C block: take over the frame boundary.
             util.stackFrame.frameOpen = true;
-            this.core.beginFrame();
+            this.core.beginExplicitFrame();
             util.startBranch(1, true);
         }
     }

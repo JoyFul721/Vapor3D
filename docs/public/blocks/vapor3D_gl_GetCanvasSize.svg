@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="205.52000427246094px" height="44px" viewBox="10 546 205.52000427246094 44"><style type="text/css">
+.blocklyText {
+  fill: #fff;
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 12pt;
+  font-weight: 500;
+}
+.blocklyTextTruncated {
+  font-size: 11pt;
+}
+.blocklyPath {
+  stroke-width: 1px;
+}
+.blocklyNonEditableText&gt;text,
+.blocklyEditableText&gt;text {
+  fill: #575E75;
+}
+.blocklyEditableText&gt;.blocklyEditableLabel {
+  fill: #fff;
+}
+.blocklyDropdownText {
+  fill: #fff !important;
+}
+</style><g data-id="vapor3D_gl_GetCanvasSize" data-shapes="reporter round" class="blocklyDraggable" data-category="Vapor 3D" transform="translate(12, 548)"><path class="blocklyPath blocklyBlockBackground" d="m 0,0 m 20,0 H 181.51999999999998 a 20 20 0 0 1 0 40 H 20 a 20 20 0 0 1 0 -40 z" stroke="#26262b" fill="#2f2f36" fill-opacity="1"/><text class="blocklyText" x="45.04" y="2" text-anchor="middle" dominant-baseline="middle" dy="0" transform="translate(12, 20)">Core.canvas</text><g data-argument-type="dropdown" class="blocklyEditableText" transform="translate(110.08, 4)" style="cursor: default"><rect rx="4" ry="4" x="0" y="0" width="79.44" height="32" stroke="#26262b" fill="#2f2f36" class="blocklyBlockBackground" fill-opacity="1"/><text class="blocklyText blocklyDropdownText" x="29.72" y="18" dominant-baseline="middle" dy="0" text-anchor="middle">width</text><image height="12px" width="12px" transform="translate(55.44,11)" xmlns:xlink="http://www.w3.org/1999/xlink" xlink:href="data:image/svg+xml;base64,PHN2ZyBpZD0iTGF5ZXJfMSIgZGF0YS1uYW1lPSJMYXllciAxIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMi43MSIgaGVpZ2h0PSI4Ljc5IiB2aWV3Qm94PSIwIDAgMTIuNzEgOC43OSI+PHRpdGxlPmRyb3Bkb3duLWFycm93PC90aXRsZT48ZyBvcGFjaXR5PSIwLjEiPjxwYXRoIGQ9Ik0xMi43MSwyLjQ0QTIuNDEsMi40MSwwLDAsMSwxMiw0LjE2TDguMDgsOC4wOGEyLjQ1LDIuNDUsMCwwLDEtMy40NSwwTDAuNzIsNC4xNkEyLjQyLDIuNDIsMCwwLDEsMCwyLjQ0LDIuNDgsMi40OCwwLDAsMSwuNzEuNzFDMSwwLjQ3LDEuNDMsMCw2LjM2LDBTMTEuNzUsMC40NiwxMiwuNzFBMi40NCwyLjQ0LDAsMCwxLDEyLjcxLDIuNDRaIiBmaWxsPSIjMjMxZjIwIi8+PC9nPjxwYXRoIGQ9Ik02LjM2LDcuNzlhMS40MywxLjQzLDAsMCwxLTEtLjQyTDEuNDIsMy40NWExLjQ0LDEuNDQsMCwwLDEsMC0yYzAuNTYtLjU2LDkuMzEtMC41Niw5Ljg3LDBhMS40NCwxLjQ0LDAsMCwxLDAsMkw3LjM3LDcuMzdBMS40MywxLjQzLDAsMCwxLDYuMzYsNy43OVoiIGZpbGw9IiNmZmYiLz48L3N2Zz4="/></g></g></svg>

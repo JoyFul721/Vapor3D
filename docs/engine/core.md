@@ -4,56 +4,85 @@
 
 ![初始化](/blocks/vapor3D_gl_Init.svg)
 
-接管 Scratch 舞台自身的 WebGL2 上下文，不创建额外的画布。之后所有 Vapor3D 的绘制都会在 Scratch 每次重绘舞台时、先于精灵被合成到同一张画布上。
+`Core.init`：接管 Scratch 舞台的 WebGL2 上下文，不额外创建画布。Vapor3D 的绘制在 Scratch 重绘舞台时先于精灵合成到同一画布。
 
 ::: warning 需要 WebGL2
-Vapor3D 依赖 VAO、实例化绘制、浮点纹理等 WebGL2 特性。如果当前环境只提供了 WebGL1 上下文，`Core.init` 会直接报错。
+Vapor3D 依赖 VAO、实例化绘制、浮点纹理等 WebGL2 特性，只有 WebGL1 上下文时会直接报错。
 :::
+
+同时安装渲染钩子（FrameHook），只需在开始时调用一次。
+
+## 渲染帧
+
+![渲染帧](/blocks/vapor3D_gl_Frame.svg)
+
+`Core.frame` 是带分支的积木，用来**圈定一个完整的渲染帧**：
+
+- **进入**：开始录制新的帧段；
+- **离开**：结束并提交该帧段；
+- **内部**：绘制与状态操作被整体录制为**一个可重放的指令单元**。
+
+### 为什么需要它
+
+不使用 `Core.frame` 时，Vapor3D 每个 VM 步结束时自动提交一帧。以下情况会出问题：
+
+- **延迟渲染 / 多 Pass**：几何 Pass 与合成 Pass 落在不同 VM 步时会被拆成两帧重放，出现半帧或闪烁；
+- **一帧多相机 / 多输出**：自动分帧无法在单步内产出多帧。
+
+`Core.frame` 是**独占帧作用域**：进入后宿主渲染循环不再自动提交，帧边界由它自己决定。多 Pass 场景请把整条 Pass 链放进同一个 `Core.frame`。
+
+::: tip 默认行为不变
+不使用 `Core.frame` 时行为不变：每个脚本步出一帧，FPS 循环会持续渲染。
+:::
+
+::: tip 独占帧只在单个 VM 步内有效
+内部有让出积木（如「等待 1 秒」）时，该步结束会自动解除独占并提交一帧。
+:::
+
+### 帧内绘制规则
+
+- 同一帧内循环执行多次，GPU 只执行最后提交的那一帧；
+- 深度 / 模板缓冲不会自动清除，需在绘制前用 `gl.clear` 清理（颜色缓冲由 Scratch 按舞台背景清除）。
+
+::: tip 无需「等待 0 秒」
+绘制指令由 Vapor3D 录制，在宿主渲染循环中重放。
+:::
+
+## 画布尺寸
+
+![画布尺寸](/blocks/vapor3D_gl_GetCanvasSize.svg)
+
+`Core.canvas`：读取画布宽 / 高（像素），常用于计算宽高比。
+
+| 参数 | 说明 |
+|---|---|
+| SIZE | `width` 或 `height` |
 
 ## 重置资源
 
 ![重置资源](/blocks/vapor3D_gl_ResetResources.svg)
 
-销毁并清理 Registry 中所有资源，同时丢弃已录制的帧。
-
-## 开始帧
-
-显式开始一个新的帧段。放在重复循环的开头时，每一轮循环都会成为一个独立帧段，循环结束后只有最后一轮会被 GPU 实际执行。不写也没关系，`Core.present` 和每次 VM 帧都会自动划分帧段。
-
-## 提交帧
-
-![提交帧](/blocks/vapor3D_gl_Present.svg)
-
-结束当前帧段并提交。Vapor3D 会把这一帧所有操作录制到指令栈。
-
-- 同一个 VM 帧内即使循环执行了很多遍，GPU 也只执行最后提交的那一帧；
-- 如果新帧和上一帧完全一致，不会触发重绘，静态场景几乎不消耗 GPU；
-- 深度缓冲和模板缓冲不会被自动清除，需要在每帧绘制前用 `gl.clear` 自行清理（颜色缓冲会被 Scratch 按舞台背景色清除）。
-
-::: tip 不再需要「等待 0 秒」
-绘制指令由 Vapor3D 统一录制并在宿主渲染循环中重放。
-:::
-
+`Core.resetAll`：销毁 Registry 中所有资源、清空所有 Scene、丢弃已录制的帧。
 
 ## GL States
 
-WebGL2 基础状态控制积木。
+WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 
 ### 清除缓冲区
 
 ![清除缓冲区](/blocks/vapor3D_gl_Clear.svg)
 
-清除指定缓冲区，支持颜色、深度和模板缓冲区。
+`gl.clear`：清除指定缓冲区。
 
 | 参数 | 说明 |
 |---|---|
-| BIT | 需要清除的缓冲区 |
+| BIT | 需要清除的缓冲区：`COLOR_BUFFER_BIT`、`DEPTH_BUFFER_BIT`、`STENCIL_BUFFER_BIT` |
 
 ### 设置清除颜色
 
 ![设置清除颜色](/blocks/vapor3D_gl_SetClearColor.svg)
 
-设置颜色缓冲区的清除颜色。
+`gl.clearColor`：设置颜色缓冲区的清除颜色。
 
 | 参数 | 说明 |
 |---|---|
@@ -64,37 +93,37 @@ WebGL2 基础状态控制积木。
 ![启用状态](/blocks/vapor3D_ST_Enable.svg)
 ![禁用状态](/blocks/vapor3D_ST_Disable.svg)
 
-启用或禁用指定的 WebGL 状态，例如深度测试、混合、面剔除和模板测试。
+`gl.enable` / `gl.disable`：启用或禁用指定的 WebGL 状态。
 
 | 参数 | 说明 |
 |---|---|
-| CAP | 需要启用或禁用的状态 |
+| CAP | `DEPTH_TEST`、`STENCIL_TEST`、`BLEND`、`CULL_FACE` 等 |
 
 ### 面剔除
 
 ![面剔除](/blocks/vapor3D_ST_CullFace.svg)
 
-设置面剔除模式，决定绘制时剔除哪些面。
+`gl.cullFace`：设置面剔除模式。
 
 | 参数 | 说明 |
 |---|---|
-| MODE | FRONT、BACK 或 FRONT_AND_BACK |
+| MODE | `FRONT`、`BACK` 或 `FRONT_AND_BACK` |
 
 ### 颜色写入掩码
 
 ![颜色写入掩码](/blocks/vapor3D_ST_ColorMask.svg)
 
-控制是否允许向颜色缓冲区写入颜色。该积木统一控制 RGBA 四个通道。
+`gl.colorMask`：控制 RGBA 各通道是否允许写入。
 
 | 参数 | 说明 |
 |---|---|
-| STATE | 是否允许颜色写入 |
+| R / G / B / A | 是否允许对应通道写入（`true` / `false`） |
 
 ### 混合函数
 
 ![混合函数](/blocks/vapor3D_ST_BlendFuncSeparate.svg)
 
-分别设置 RGB 和 Alpha 通道的源因子与目标因子，用于控制颜色混合方式。
+`gl.blendFuncSeparate`：分别设置 RGB 和 Alpha 通道的源因子与目标因子。
 
 | 参数 | 说明 |
 |---|---|
@@ -107,7 +136,7 @@ WebGL2 基础状态控制积木。
 
 ![深度写入掩码](/blocks/vapor3D_ST_DepthMask.svg)
 
-控制是否允许向深度缓冲区写入深度值。
+`gl.depthMask`：控制深度缓冲是否可写。
 
 | 参数 | 说明 |
 |---|---|
@@ -117,17 +146,17 @@ WebGL2 基础状态控制积木。
 
 ![深度测试函数](/blocks/vapor3D_ST_DepthFunc.svg)
 
-设置深度测试的比较函数。
+`gl.depthFunc`：设置深度测试的比较函数。
 
 | 参数 | 说明 |
 |---|---|
-| FUNC | 深度比较方式，如 LESS、LEQUAL、GREATER、ALWAYS 等 |
+| FUNC | `LESS`、`LEQUAL`、`GREATER`、`ALWAYS` 等 |
 
 ### 模板写入掩码
 
 ![模板写入掩码](/blocks/vapor3D_ST_StencilMask.svg)
 
-设置模板缓冲区的写入掩码。
+`gl.stencilMask`：设置模板缓冲区的写入掩码。
 
 | 参数 | 说明 |
 |---|---|
@@ -137,7 +166,7 @@ WebGL2 基础状态控制积木。
 
 ![模板测试操作](/blocks/vapor3D_ST_StencilOp.svg)
 
-设置模板测试失败、深度测试失败和深度测试通过时执行的操作。
+`gl.stencilOp`：设置模板测试失败、深度测试失败和深度测试通过时执行的操作。
 
 | 参数 | 说明 |
 |---|---|
@@ -150,7 +179,7 @@ WebGL2 基础状态控制积木。
 
 ![模板测试函数](/blocks/vapor3D_ST_StencilFunc.svg)
 
-设置模板测试的比较条件。
+`gl.stencilFunc`：设置模板测试的比较条件。
 
 | 参数 | 说明 |
 |---|---|

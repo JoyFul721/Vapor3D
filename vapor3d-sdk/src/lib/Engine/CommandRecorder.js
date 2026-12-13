@@ -173,6 +173,9 @@ export class CommandRecorder {
         this.replayedFrame = null;
         this.methodCache = null;
         this.shadow = readShadow(realGl);
+        // Segment owned by an open C block; cleared every VM step so an
+        // unbalanced C block can never lock out implicit commits.
+        this.protectedSegment = null;
     }
 
     getGl() {
@@ -237,7 +240,29 @@ export class CommandRecorder {
         return this.segment;
     }
 
+    get inExplicitFrame() {
+        return this.protectedSegment !== null && this.segment === this.protectedSegment;
+    }
+
+    // Reuse the step's empty segment so wrapping a step costs no extra snapshot.
+    beginExplicitFrame() {
+        if (!this.segment || this.segment.commands.length > 0) this.startSegment();
+        this.protectedSegment = this.segment;
+    }
+
+    // Close the explicit frame and commit it.
+    endExplicitFrame() {
+        this.protectedSegment = null;
+        return this.commit();
+    }
+
+    // Drop ownership without committing.
+    releaseExplicitFrame() {
+        this.protectedSegment = null;
+    }
+
     startSegment() {
+        this.protectedSegment = null;
         this.segment = {
             initialState: snapshotShadow(this.shadow),
             commands: [],
@@ -497,6 +522,7 @@ export class CommandRecorder {
     }
 
     reset() {
+        this.protectedSegment = null;
         this.restoreHostState();
         this.segment = null;
         this.lastFrame = null;

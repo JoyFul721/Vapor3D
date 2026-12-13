@@ -28,6 +28,18 @@ export class Core {
         this.recorder.startSegment();
     }
 
+    beginExplicitFrame() {
+        this.recorder.beginExplicitFrame();
+    }
+
+    endExplicitFrame() {
+        return this.recorder.endExplicitFrame();
+    }
+
+    releaseExplicitFrame() {
+        this.recorder.releaseExplicitFrame();
+    }
+
     reset() {
         this.recorder.reset();
     }

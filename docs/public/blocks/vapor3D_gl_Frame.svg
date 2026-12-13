@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="164px" height="116px" viewBox="10 422 164 116"><style type="text/css">
+.blocklyText {
+  fill: #fff;
+  font-family: "Helvetica Neue", Helvetica, sans-serif;
+  font-size: 12pt;
+  font-weight: 500;
+}
+.blocklyTextTruncated {
+  font-size: 11pt;
+}
+.blocklyPath {
+  stroke-width: 1px;
+}
+.blocklyNonEditableText&gt;text,
+.blocklyEditableText&gt;text {
+  fill: #575E75;
+}
+.blocklyEditableText&gt;.blocklyEditableLabel {
+  fill: #fff;
+}
+.blocklyDropdownText {
+  fill: #fff !important;
+}
+</style><g data-id="vapor3D_gl_Frame" data-shapes="c-block c-1" class="blocklyDraggable" data-category="Vapor 3D" transform="translate(12, 424)"><path class="blocklyPath blocklyBlockBackground" d="m 0,4 A 4,4 0 0,1 4,0 H 12 c 2,0 3,1 4,2 l 4,4 c 1,1 2,2 4,2 h 12 c 2,0 3,-1 4,-2 l 4,-4 c 1,-1 2,-2 4,-2 H 156 a 4,4 0 0,1 4,4 v 40  a 4,4 0 0,1 -4,4 H 64 c -2,0 -3,1 -4,2 l -4,4 c -1,1 -2,2 -4,2 h -12 c -2,0 -3,-1 -4,-2 l -4,-4 c -1,-1 -2,-2 -4,-2 h -8  a 4,4 0 0,0 -4,4 v 16 a 4,4 0 0,0 4,4 h  8 c 2,0 3,1 4,2 l 4,4 c 1,1 2,2 4,2 h 12 c 2,0 3,-1 4,-2 l 4,-4 c 1,-1 2,-2 4,-2 H 156 a 4,4 0 0,1 4,4 v 24  a 4,4 0 0,1 -4,4 H 48   c -2,0 -3,1 -4,2 l -4,4 c -1,1 -2,2 -4,2 h -12 c -2,0 -3,-1 -4,-2 l -4,-4 c -1,-1 -2,-2 -4,-2 H 4 a 4,4 0 0,1 -4,-4 z" stroke="#26262b" fill="#2f2f36" fill-opacity="1"/><text class="blocklyText" x="40.08" y="2" text-anchor="middle" dominant-baseline="middle" dy="0" transform="translate(8, 24)">Core.frame</text></g></svg>

@@ -21,9 +21,10 @@ export function installFrameHook(renderer, runtime, core) {
     }
 
     function hookedDraw(...args) {
-        // Commit the last VM step before the draw pass reads it.
+        // Commit the last VM step before the draw pass reads it, unless a C
+        // block owns the boundary.
         try {
-            core.recorder.commit();
+            if (!core.recorder.inExplicitFrame) core.recorder.commit();
         } catch (e) {
             // never break the host renderer
         }
@@ -53,11 +54,14 @@ export function installFrameHook(renderer, runtime, core) {
 
     const onBeforeExecute = () => {
         try {
+            // Protection never outlives a VM step.
             core.recorder.startSegment();
         } catch (e) {}
     };
     const onAfterExecute = () => {
         try {
+            // Drop stale C block protection; always produce a frame.
+            if (core.recorder.inExplicitFrame) core.recorder.releaseExplicitFrame();
             core.recorder.commit();
             core.recorder.restoreHostState();
         } catch (e) {}
