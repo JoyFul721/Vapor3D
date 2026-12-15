@@ -95,14 +95,12 @@ export class Framebuffer {
         this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, null);
     }
 
-    bind(w = -1, h = -1) {
+    bind() {
         this.gl.bindFramebuffer(this.gl.FRAMEBUFFER, this.id);
-        this.gl.viewport(0, 0, w < 0 ? this.width : w, h < 0 ? this.height : h);
     }
 
-    static bindScreen(gl, canvasW, canvasH) {
+    static bindScreen(gl) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.viewport(0, 0, canvasW, canvasH);
     }
 
     destroy() { this.gl.deleteFramebuffer(this.id); }

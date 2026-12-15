@@ -276,17 +276,33 @@ export class EngineHandlers {
         if (!fbo) return;
         fbo.detachStencilBuffer();
     }
-    FBO_Bind({ INDEX, W = -1, H = -1 }) {
+    FBO_Bind({ INDEX }) {
         if (!this.core) return;
-        const { gl, canvas } = this.core;
+        const { gl } = this.core;
         const fbo = this.registry.get('fbos', INDEX);
         if (fbo) {
-            fbo.bind(W, H);
+            fbo.bind();
         } else {
-        Framebuffer.bindScreen(gl,
-            W < 0 ? canvas.width  : W,
-            H < 0 ? canvas.height : H);
+            Framebuffer.bindScreen(gl);
         }
+    }
+    FBO_Viewport({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
+    }
+    FBO_ViewportToSize({ INDEX }) {
+        if (!this.core) return;
+        if (Number(INDEX) === -1) {
+            const { gl, canvas } = this.core;
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            return;
+        }
+        const fbo = this.registry.get('fbos', INDEX);
+        if (!fbo) return console.warn(`Vapor3D: FBO ${INDEX} not found`);
+        if (fbo.width <= 0 || fbo.height <= 0) {
+            return console.warn(`Vapor3D: FBO ${INDEX} has no stored resolution`);
+        }
+        this.core.gl.viewport(0, 0, fbo.width, fbo.height);
     }
     FBO_Destroy({ INDEX }) {
         const idx = Number(INDEX);
