@@ -57,8 +57,6 @@ export class Core {
         gl.clear(mask);
     }
     setClearColor(r, g, b, a) { this.gl.clearColor(r, g, b, a); }
-    setClearDepth(depth) { this.gl.clearDepth(depth); }
-    setClearStencil(stencil) { this.gl.clearStencil(stencil); }
     enable(cap) { this.gl.enable(this.gl[cap]); }
     disable(cap) { this.gl.disable(this.gl[cap]); }
     cullFace(mode) { this.gl.cullFace(this.gl[mode]); }

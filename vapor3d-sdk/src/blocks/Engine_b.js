@@ -174,8 +174,6 @@ export const EngineBlocks = [
         { blockType: "label", text: "GL States" },
         { opcode: "gl_Clear", blockType: "command", text: "gl.clear [BIT]", arguments: { BIT: { type: "string", menu: "clearMenu", defaultValue: "ALL" } } },
         { opcode: "gl_SetClearColor", blockType: "command", text: "gl.clearColor [R] [G] [B] [A]", arguments: { R: { type: "number" }, G: { type: "number" }, B: { type: "number" }, A: { type: "number" } } },
-        { opcode: "gl_SetClearDepth", blockType: "command", text: "gl.clearDepth [DEPTH]", arguments: { DEPTH: { type: "number", defaultValue: 1 } } },
-        { opcode: "gl_SetClearStencil", blockType: "command", text: "gl.clearStencil [STENCIL]", arguments: { STENCIL: { type: "number", defaultValue: 0 } } },
         { opcode: "ST_Enable", blockType: "command", text: "gl.enable [CAP]", arguments: { CAP: { type: "string", menu: "capMenu" } } },
         { opcode: "ST_Disable", blockType: "command", text: "gl.disable [CAP]", arguments: { CAP: { type: "string", menu: "capMenu" } } },
         { opcode: "ST_CullFace", blockType: "command", text: "gl.cullFace [MODE]", arguments: { MODE: { type: "string", menu: "faceMenu", defaultValue: "BACK" } } },
