@@ -88,6 +88,15 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 |---|---|
 | R / G / B / A | RGBA 颜色分量，范围为 0.0～1.0 |
 
+### 设置清除深度 / 模板值
+
+`gl.clearDepth` 和 `gl.clearStencil` 分别设置清除深度缓冲和模板缓冲时使用的值。
+
+| 积木 | 参数 |
+|---|---|
+| `gl.clearDepth [DEPTH]` | DEPTH：清除深度值，范围为 0.0～1.0 |
+| `gl.clearStencil [STENCIL]` | STENCIL：清除模板值 |
+
 ### 启用 / 禁用状态
 
 ![启用状态](/blocks/vapor3D_ST_Enable.svg)

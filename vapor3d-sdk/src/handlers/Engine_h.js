@@ -620,6 +620,14 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.setClearColor(R, G, B, A);
     }
+    gl_SetClearDepth({ DEPTH }) {
+        if (!this.core) return;
+        this.core.setClearDepth(DEPTH);
+    }
+    gl_SetClearStencil({ STENCIL }) {
+        if (!this.core) return;
+        this.core.setClearStencil(STENCIL);
+    }
     ST_Enable({ CAP }) {
         if (!this.core) return;
         this.core.enable(CAP);

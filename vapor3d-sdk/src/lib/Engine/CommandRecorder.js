@@ -96,6 +96,8 @@ function createShadow(gl) {
         blendEqA: gl.FUNC_ADD,
         blendColor: [0, 0, 0, 0],
         clearColor: [0, 0, 0, 0],
+        clearDepth: 1,
+        clearStencil: 0,
         stencilFunc: { front: [gl.ALWAYS, 0, 0xff], back: [gl.ALWAYS, 0, 0xff] },
         stencilMask: { front: 0xff, back: 0xff },
         stencilOp: {
@@ -129,6 +131,8 @@ function snapshotShadow(shadow) {
         blendEqA: shadow.blendEqA,
         blendColor: shadow.blendColor.slice(),
         clearColor: shadow.clearColor.slice(),
+        clearDepth: shadow.clearDepth,
+        clearStencil: shadow.clearStencil,
         stencilFunc: {
             front: shadow.stencilFunc.front.slice(),
             back: shadow.stencilFunc.back.slice(),
@@ -162,6 +166,8 @@ function readShadow(gl) {
         if (clearColor && clearColor.length === 4) shadow.clearColor = Array.from(clearColor);
         const blendColor = gl.getParameter(gl.BLEND_COLOR);
         if (blendColor && blendColor.length === 4) shadow.blendColor = Array.from(blendColor);
+        shadow.clearDepth = gl.getParameter(gl.DEPTH_CLEAR_VALUE);
+        shadow.clearStencil = gl.getParameter(gl.STENCIL_CLEAR_VALUE);
     } catch (e) {
         // A host fork may not expose every query; keep the defaults.
     }
@@ -370,6 +376,12 @@ export class CommandRecorder {
             case 'clearColor':
                 shadow.clearColor = [args[0], args[1], args[2], args[3]];
                 break;
+            case 'clearDepth':
+                shadow.clearDepth = args[0];
+                break;
+            case 'clearStencil':
+                shadow.clearStencil = args[0];
+                break;
             case 'stencilFunc':
                 shadow.stencilFunc.front = [args[0], args[1], args[2]];
                 shadow.stencilFunc.back = [args[0], args[1], args[2]];
@@ -479,6 +491,8 @@ export class CommandRecorder {
         gl.blendEquationSeparate(shadow.blendEqRGB, shadow.blendEqA);
         gl.blendColor(shadow.blendColor[0], shadow.blendColor[1], shadow.blendColor[2], shadow.blendColor[3]);
         gl.clearColor(shadow.clearColor[0], shadow.clearColor[1], shadow.clearColor[2], shadow.clearColor[3]);
+        gl.clearDepth(shadow.clearDepth);
+        gl.clearStencil(shadow.clearStencil);
         gl.stencilFuncSeparate(gl.FRONT, shadow.stencilFunc.front[0], shadow.stencilFunc.front[1], shadow.stencilFunc.front[2]);
         gl.stencilFuncSeparate(gl.BACK, shadow.stencilFunc.back[0], shadow.stencilFunc.back[1], shadow.stencilFunc.back[2]);
         gl.stencilMaskSeparate(gl.FRONT, shadow.stencilMask.front);
@@ -513,6 +527,8 @@ export class CommandRecorder {
             gl.blendColor(0, 0, 0, 0);
             gl.colorMask(true, true, true, true);
             gl.depthMask(true);
+            gl.clearDepth(1);
+            gl.clearStencil(0);
             gl.stencilMask(0xff);
             gl.useProgram(null);
             gl.bindVertexArray(null);
