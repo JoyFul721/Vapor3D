@@ -620,6 +620,14 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.setClearColor(R, G, B, A);
     }
+    gl_SetClearDepth({ DEPTH }) {
+        if (!this.core) return;
+        this.core.setClearDepth(DEPTH);
+    }
+    gl_SetClearStencil({ STENCIL }) {
+        if (!this.core) return;
+        this.core.setClearStencil(STENCIL);
+    }
     ST_Enable({ CAP }) {
         if (!this.core) return;
         this.core.enable(CAP);
@@ -632,14 +640,31 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.cullFace(MODE);
     }
-    ST_ColorMask({ STATE }) {
+    ST_ColorMask({ R, G, B, A, STATE }) {
         if (!this.core) return;
-        const b = STATE === 'true';
-        this.core.colorMask(b, b, b, b);
+        const toBool = value => value === true || value === 'true';
+        if (STATE !== undefined) {
+            const state = toBool(STATE);
+            this.core.colorMask(state, state, state, state);
+            return;
+        }
+        this.core.colorMask(toBool(R), toBool(G), toBool(B), toBool(A));
     }
     ST_BlendFuncSeparate({ SRGB, DRGB, SA, DA }) {
         if (!this.core) return;
         this.core.blendFuncSeparate(SRGB, DRGB, SA, DA);
+    }
+    ST_BlendEquation({ MODE }) {
+        if (!this.core) return;
+        this.core.blendEquation(MODE);
+    }
+    ST_BlendEquationSeparate({ RGB, ALPHA }) {
+        if (!this.core) return;
+        this.core.blendEquationSeparate(RGB, ALPHA);
+    }
+    ST_BlendColor({ R, G, B, A }) {
+        if (!this.core) return;
+        this.core.blendColor(R, G, B, A);
     }
     ST_DepthMask({ STATE }) {
         if (!this.core) return;

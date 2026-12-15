@@ -57,6 +57,8 @@ export class Core {
         gl.clear(mask);
     }
     setClearColor(r, g, b, a) { this.gl.clearColor(r, g, b, a); }
+    setClearDepth(depth) { this.gl.clearDepth(depth); }
+    setClearStencil(stencil) { this.gl.clearStencil(stencil); }
     enable(cap) { this.gl.enable(this.gl[cap]); }
     disable(cap) { this.gl.disable(this.gl[cap]); }
     cullFace(mode) { this.gl.cullFace(this.gl[mode]); }
@@ -64,6 +66,9 @@ export class Core {
     depthFunc(func) { this.gl.depthFunc(this.gl[func]); }
     colorMask(r, g, b, a) { this.gl.colorMask(r, g, b, a); }
     blendFuncSeparate(srgb, drgb, sa, da) { this.gl.blendFuncSeparate(this.gl[srgb], this.gl[drgb], this.gl[sa], this.gl[da]); }
+    blendEquation(mode) { this.gl.blendEquation(this.gl[mode]); }
+    blendEquationSeparate(rgb, alpha) { this.gl.blendEquationSeparate(this.gl[rgb], this.gl[alpha]); }
+    blendColor(r, g, b, a) { this.gl.blendColor(r, g, b, a); }
     stencilOp(face, sf, zf, zp) { this.gl.stencilOpSeparate(this.gl[face], this.gl[sf], this.gl[zf], this.gl[zp]); }
     stencilFunc(face, func, ref, mask) { this.gl.stencilFuncSeparate(this.gl[face], this.gl[func], ref, mask); }
     stencilMask(mask) { this.gl.stencilMask(mask); }
