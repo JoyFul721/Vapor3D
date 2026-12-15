@@ -329,7 +329,43 @@ export class EngineHandlers {
         // 整数类型截断小数
         const values = typeInfo.integer ? numbers.map(v => Math.trunc(v)) : numbers;
         const dataArray = new typeInfo.ArrayType(values);
-        vao.addBuffer(dataArray, LOC, SIZE, typeInfo.glType);
+        const loc = Number(LOC);
+        if (!vao.updateBuffer(dataArray, loc)) {
+            vao.addBuffer(dataArray, loc, SIZE, typeInfo.glType);
+        }
+    }
+
+    VAO_UpdateBuffer({ INDEX, LIST, LOC, TYPE = "GL_FLOAT" }) {
+        const vao = this.registry.get('vaos', INDEX);
+        if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
+
+        const loc = Number(LOC);
+        const rec = vao.vertexAttribs.get(loc);
+        if (!rec) return console.warn(`Vapor3D: VAO ${INDEX} has no vertex buffer at location ${loc}`);
+
+        const listData = this.getListData(LIST);
+        if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
+
+        const typeInfo = Utils.getGLTypeConfig(vao.gl, TYPE);
+        if (!typeInfo) return console.error(`Vapor3D: Invalid TYPE="${TYPE}"`);
+        if (typeInfo.glType !== rec.type) {
+            return console.error(`Vapor3D: TYPE="${TYPE}" does not match the buffer type at location ${loc}`);
+        }
+        if (listData.length % rec.size !== 0) {
+            return console.error(`Vapor3D: ${listData.length} items cannot be divided evenly by buffer size=${rec.size}`);
+        }
+
+        const numbers = listData.map(Number);
+        if (numbers.some(v => !Number.isFinite(v))) return console.error(`Vapor3D: List "${LIST}" contains invalid numbers`);
+
+        if (typeInfo.integer) {
+            const bad = numbers.find(v => v < typeInfo.min || v > typeInfo.max);
+            if (bad !== undefined) return console.error(`Vapor3D: Value ${bad} out of range for ${TYPE} (${typeInfo.min}..${typeInfo.max})`);
+        }
+
+        const values = typeInfo.integer ? numbers.map(v => Math.trunc(v)) : numbers;
+        const dataArray = new typeInfo.ArrayType(values);
+        vao.updateBuffer(dataArray, loc);
     }
     
     VAO_SetIndices({ INDEX, LIST, TYPE = "GL_UNSIGNED_SHORT" }) {
