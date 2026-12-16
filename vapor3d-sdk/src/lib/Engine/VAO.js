@@ -9,6 +9,7 @@ export class VAO {
         this.defaultCount = 0;
         this.elementType = gl.UNSIGNED_SHORT;
 
+        this.vertexAttribs = new Map();
         this.instanceAttribs = new Map();   // baseLocation -> record
         this.instanceCount = 0;
         this.instanceCountLocked = false;
@@ -27,10 +28,36 @@ export class VAO {
         this.gl.enableVertexAttribArray(location);
         this.gl.vertexAttribPointer(location, size, type, false, 0, 0);
         this.vbos.push(vbo);
+        this.vertexAttribs.set(location, {
+            vbo, size, type,
+            capacity: dataArray.byteLength,
+            count: dataArray.length / size
+        });
         if (!this.hasElements && location === 0) {
             this.defaultCount = dataArray.length / size;
         }
         this.unbind();
+    }
+
+    updateBuffer(dataArray, location) {
+        const rec = this.vertexAttribs.get(location);
+        if (!rec) return false;
+
+        const gl = this.gl;
+        gl.bindBuffer(gl.ARRAY_BUFFER, rec.vbo);
+        if (dataArray.byteLength <= rec.capacity) {
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, dataArray);
+        } else {
+            gl.bufferData(gl.ARRAY_BUFFER, dataArray, gl.STATIC_DRAW);
+            rec.capacity = dataArray.byteLength;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+        rec.count = dataArray.length / rec.size;
+        if (!this.hasElements && location === 0) {
+            this.defaultCount = rec.count;
+        }
+        return true;
     }
 
     addInstanceBuffer(dataArray, location, size, type = this.gl.FLOAT, divisor = 1) {
