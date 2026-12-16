@@ -202,6 +202,34 @@ export class EngineHandlers {
         if (!shader) return;
         shader.setInt(NAME, Boolean(Number(V)) ? 1 : 0);
     }
+    Shader_SetArray({ INDEX, NAME, LIST, TYPE = "GL_FLOAT", SIZE = 1 }) {
+        const shader = this.registry.get('shaders', INDEX);
+        if (!shader) return;
+        const listData = this.getListData(LIST);
+        if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
+        const numbers = listData.map(Number);
+        if (numbers.some(v => !Number.isFinite(v))) return console.error(`Vapor3D: List "${LIST}" contains invalid numbers`);
+
+        const size = Number(SIZE);
+        if (![1, 2, 3, 4].includes(size)) return console.error(`Vapor3D: Invalid SIZE=${SIZE} (expected 1..4)`);
+        if (numbers.length % size !== 0) {
+            return console.error(`Vapor3D: ${numbers.length} items cannot be divided evenly by size=${size}`);
+        }
+
+        const config = {
+            GL_FLOAT: { kind: 'f', ArrayType: Float32Array },
+            GL_INT: { kind: 'i', ArrayType: Int32Array },
+            GL_SHORT: { kind: 'i', ArrayType: Int32Array },
+            GL_BYTE: { kind: 'i', ArrayType: Int32Array },
+            GL_UNSIGNED_INT: { kind: 'ui', ArrayType: Uint32Array },
+            GL_UNSIGNED_SHORT: { kind: 'i', ArrayType: Int32Array },
+            GL_UNSIGNED_BYTE: { kind: 'i', ArrayType: Int32Array },
+        }[TYPE];
+        if (!config) return console.error(`Vapor3D: Invalid TYPE="${TYPE}"`);
+
+        const values = config.kind === 'f' ? numbers : numbers.map(v => Math.trunc(v));
+        shader.setUniformArray(NAME, new config.ArrayType(values), config.kind, size);
+    }
     Shader_Destroy({ INDEX }) {
         const idx = Number(INDEX);
         const shader = this.registry.get('shaders', idx);
@@ -289,6 +317,10 @@ export class EngineHandlers {
     gl_Viewport({ X, Y, WIDTH, HEIGHT }) {
         if (!this.core) return;
         this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
+    }
+    gl_Scissor({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.scissor(X, Y, WIDTH, HEIGHT);
     }
     FBO_ViewportToSize({ INDEX }) {
         if (!this.core) return;
@@ -640,6 +672,10 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.cullFace(MODE);
     }
+    ST_FrontFace({ MODE }) {
+        if (!this.core) return;
+        this.core.frontFace(MODE);
+    }
     ST_ColorMask({ R, G, B, A, STATE }) {
         if (!this.core) return;
         const toBool = value => value === true || value === 'true';
@@ -673,6 +709,14 @@ export class EngineHandlers {
     ST_DepthFunc({ FUNC }) {
         if (!this.core) return;
         this.core.depthFunc(FUNC);
+    }
+    ST_DepthRange({ NEAR, FAR }) {
+        if (!this.core) return;
+        this.core.depthRange(NEAR, FAR);
+    }
+    ST_PolygonOffset({ FACTOR, UNITS }) {
+        if (!this.core) return;
+        this.core.polygonOffset(FACTOR, UNITS);
     }
     ST_StencilMask({ MASK }) {
         if (!this.core) return;

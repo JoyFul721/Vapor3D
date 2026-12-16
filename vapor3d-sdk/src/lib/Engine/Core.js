@@ -62,8 +62,12 @@ export class Core {
     enable(cap) { this.gl.enable(this.gl[cap]); }
     disable(cap) { this.gl.disable(this.gl[cap]); }
     cullFace(mode) { this.gl.cullFace(this.gl[mode]); }
+    frontFace(mode) { this.gl.frontFace(this.gl[mode]); }
+    scissor(x, y, w, h) { this.gl.scissor(x, y, w, h); }
     depthMask(state) { this.gl.depthMask(state); }
     depthFunc(func) { this.gl.depthFunc(this.gl[func]); }
+    depthRange(near, far) { this.gl.depthRange(near, far); }
+    polygonOffset(factor, units) { this.gl.polygonOffset(factor, units); }
     colorMask(r, g, b, a) { this.gl.colorMask(r, g, b, a); }
     blendFuncSeparate(srgb, drgb, sa, da) { this.gl.blendFuncSeparate(this.gl[srgb], this.gl[drgb], this.gl[sa], this.gl[da]); }
     blendEquation(mode) { this.gl.blendEquation(this.gl[mode]); }

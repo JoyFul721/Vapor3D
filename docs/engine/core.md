@@ -99,14 +99,21 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 
 ### 设置视口
 
-`gl.viewport`：设置当前绑定帧缓冲区的视口，对应 WebGL `viewport(x, y, width, height)`。绑定 FBO 本身不再修改视口；需要时请在绑定后单独设置。
+`gl.viewport`：设置视口。绑定 FBO 不会修改视口，需在绑定后单独设置。
 
 | 参数 | 说明 |
 |---|---|
-| X | 视口左下角的水平坐标 |
-| Y | 视口左下角的垂直坐标 |
-| WIDTH | 视口宽度 |
-| HEIGHT | 视口高度 |
+| X / Y | 视口左下角坐标 |
+| WIDTH / HEIGHT | 视口宽高 |
+
+### 设置裁剪框
+
+`gl.scissor`：设置裁剪框，需启用 `SCISSOR_TEST`。
+
+| 参数 | 说明 |
+|---|---|
+| X / Y | 裁剪框左下角坐标 |
+| WIDTH / HEIGHT | 裁剪框宽高 |
 
 ### 启用 / 禁用状态
 
@@ -128,6 +135,14 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 | 参数 | 说明 |
 |---|---|
 | MODE | `FRONT`、`BACK` 或 `FRONT_AND_BACK` |
+
+### 绕序
+
+`gl.frontFace`：设置正面绕序。
+
+| 参数 | 说明 |
+|---|---|
+| MODE | `CCW` 或 `CW` |
 
 ### 颜色写入掩码
 
@@ -175,6 +190,23 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 | 参数 | 说明 |
 |---|---|
 | FUNC | `LESS`、`LEQUAL`、`GREATER`、`ALWAYS` 等 |
+
+### 深度范围
+
+`gl.depthRange`：设置深度映射的 near/far 范围。
+
+| 参数 | 说明 |
+|---|---|
+| NEAR / FAR | 映射到的近端 / 远端深度值 |
+
+### 多边形深度偏移
+
+`gl.polygonOffset`：设置多边形的深度偏移，需启用 `POLYGON_OFFSET_FILL`。
+
+| 参数 | 说明 |
+|---|---|
+| FACTOR | 深度斜率缩放系数 |
+| UNITS | 深度单位倍数 |
 
 ### 模板写入掩码
 
