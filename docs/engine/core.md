@@ -88,6 +88,33 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 |---|---|
 | R / G / B / A | RGBA 颜色分量，范围为 0.0～1.0 |
 
+### 设置清除深度 / 模板值
+
+`gl.clearDepth` 和 `gl.clearStencil` 分别设置清除深度缓冲和模板缓冲时使用的值。
+
+| 积木 | 参数 |
+|---|---|
+| `gl.clearDepth [DEPTH]` | DEPTH：清除深度值，范围为 0.0～1.0 |
+| `gl.clearStencil [STENCIL]` | STENCIL：清除模板值 |
+
+### 设置视口
+
+`gl.viewport`：设置视口。绑定 FBO 不会修改视口，需在绑定后单独设置。
+
+| 参数 | 说明 |
+|---|---|
+| X / Y | 视口左下角坐标 |
+| WIDTH / HEIGHT | 视口宽高 |
+
+### 设置裁剪框
+
+`gl.scissor`：设置裁剪框，需启用 `SCISSOR_TEST`。
+
+| 参数 | 说明 |
+|---|---|
+| X / Y | 裁剪框左下角坐标 |
+| WIDTH / HEIGHT | 裁剪框宽高 |
+
 ### 启用 / 禁用状态
 
 ![启用状态](/blocks/vapor3D_ST_Enable.svg)
@@ -109,11 +136,17 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 |---|---|
 | MODE | `FRONT`、`BACK` 或 `FRONT_AND_BACK` |
 
+### 绕序
+
+`gl.frontFace`：设置正面绕序。
+
+| 参数 | 说明 |
+|---|---|
+| MODE | `CCW` 或 `CW` |
+
 ### 颜色写入掩码
 
-![颜色写入掩码](/blocks/vapor3D_ST_ColorMask.svg)
-
-`gl.colorMask`：控制 RGBA 各通道是否允许写入。
+`gl.colorMask`：分别控制 RGBA 各通道是否允许写入。
 
 | 参数 | 说明 |
 |---|---|
@@ -131,6 +164,12 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 | DRGB | RGB 目标因子 |
 | SA | Alpha 源因子 |
 | DA | Alpha 目标因子 |
+
+### 混合方程与常量色
+
+`gl.blendEquation` 为 RGB 和 Alpha 设置相同的混合方程；`gl.blendEquationSeparate` 可分别设置两者。方程支持 `FUNC_ADD`、`FUNC_SUBTRACT`、`FUNC_REVERSE_SUBTRACT`、`MIN` 和 `MAX`。
+
+`gl.blendColor` 设置混合因子中的常量颜色 RGBA，范围为 0.0～1.0。混合因子菜单还提供 `CONSTANT_ALPHA`、`ONE_MINUS_CONSTANT_ALPHA` 和 `SRC_ALPHA_SATURATE`。
 
 ### 深度写入掩码
 
@@ -151,6 +190,23 @@ WebGL2 基础状态积木，对应同名 API，随帧一同重放。
 | 参数 | 说明 |
 |---|---|
 | FUNC | `LESS`、`LEQUAL`、`GREATER`、`ALWAYS` 等 |
+
+### 深度范围
+
+`gl.depthRange`：设置深度映射的 near/far 范围。
+
+| 参数 | 说明 |
+|---|---|
+| NEAR / FAR | 映射到的近端 / 远端深度值 |
+
+### 多边形深度偏移
+
+`gl.polygonOffset`：设置多边形的深度偏移，需启用 `POLYGON_OFFSET_FILL`。
+
+| 参数 | 说明 |
+|---|---|
+| FACTOR | 深度斜率缩放系数 |
+| UNITS | 深度单位倍数 |
 
 ### 模板写入掩码
 

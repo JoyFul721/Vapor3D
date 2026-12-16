@@ -31,6 +31,7 @@ const STATE_METHODS = new Set([
     'depthRange',
     'cullFace',
     'frontFace',
+    'polygonOffset',
     'enable',
     'disable',
     'blendFunc',
@@ -60,7 +61,7 @@ const STATE_METHODS = new Set([
     'uniformMatrix4x2fv', 'uniformMatrix4x3fv',
 ]);
 
-const CAP_NAMES = ['DEPTH_TEST', 'STENCIL_TEST', 'CULL_FACE', 'BLEND', 'SCISSOR_TEST'];
+const CAP_NAMES = ['DEPTH_TEST', 'STENCIL_TEST', 'CULL_FACE', 'BLEND', 'SCISSOR_TEST', 'POLYGON_OFFSET_FILL'];
 
 function isArrayLike(value) {
     return Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView));
@@ -80,21 +81,27 @@ function createShadow(gl) {
         program: null,
         vao: null,
         viewport: [0, 0, gl.canvas.width || 0, gl.canvas.height || 0],
+        scissor: [0, 0, gl.canvas.width || 0, gl.canvas.height || 0],
         activeUnit: 0,
         textures: new Map(),
-        caps: { DEPTH_TEST: false, STENCIL_TEST: false, CULL_FACE: false, BLEND: true, SCISSOR_TEST: false },
+        caps: { DEPTH_TEST: false, STENCIL_TEST: false, CULL_FACE: false, BLEND: true, SCISSOR_TEST: false, POLYGON_OFFSET_FILL: false },
         depthFunc: gl.LESS,
+        depthRange: [0, 1],
         depthMask: true,
         colorMask: [true, true, true, true],
         cullFace: gl.BACK,
         frontFace: gl.CCW,
+        polygonOffset: [0, 0],
         blendSrcRGB: gl.ONE,
         blendDstRGB: gl.ONE_MINUS_SRC_ALPHA,
         blendSrcA: gl.ONE,
         blendDstA: gl.ONE_MINUS_SRC_ALPHA,
         blendEqRGB: gl.FUNC_ADD,
         blendEqA: gl.FUNC_ADD,
+        blendColor: [0, 0, 0, 0],
         clearColor: [0, 0, 0, 0],
+        clearDepth: 1,
+        clearStencil: 0,
         stencilFunc: { front: [gl.ALWAYS, 0, 0xff], back: [gl.ALWAYS, 0, 0xff] },
         stencilMask: { front: 0xff, back: 0xff },
         stencilOp: {
@@ -112,21 +119,27 @@ function snapshotShadow(shadow) {
         program: shadow.program,
         vao: shadow.vao,
         viewport: shadow.viewport.slice(),
+        scissor: shadow.scissor.slice(),
         activeUnit: shadow.activeUnit,
         textures: new Map(shadow.textures),
         caps: { ...shadow.caps },
         depthFunc: shadow.depthFunc,
+        depthRange: shadow.depthRange.slice(),
         depthMask: shadow.depthMask,
         colorMask: shadow.colorMask.slice(),
         cullFace: shadow.cullFace,
         frontFace: shadow.frontFace,
+        polygonOffset: shadow.polygonOffset.slice(),
         blendSrcRGB: shadow.blendSrcRGB,
         blendDstRGB: shadow.blendDstRGB,
         blendSrcA: shadow.blendSrcA,
         blendDstA: shadow.blendDstA,
         blendEqRGB: shadow.blendEqRGB,
         blendEqA: shadow.blendEqA,
+        blendColor: shadow.blendColor.slice(),
         clearColor: shadow.clearColor.slice(),
+        clearDepth: shadow.clearDepth,
+        clearStencil: shadow.clearStencil,
         stencilFunc: {
             front: shadow.stencilFunc.front.slice(),
             back: shadow.stencilFunc.back.slice(),
@@ -149,6 +162,10 @@ function readShadow(gl) {
         }
         const viewport = gl.getParameter(gl.VIEWPORT);
         if (viewport && viewport.length === 4) shadow.viewport = Array.from(viewport);
+        const scissor = gl.getParameter(gl.SCISSOR_BOX);
+        if (scissor && scissor.length === 4) shadow.scissor = Array.from(scissor);
+        const depthRange = gl.getParameter(gl.DEPTH_RANGE);
+        if (depthRange && depthRange.length === 2) shadow.depthRange = Array.from(depthRange);
         for (const name of CAP_NAMES) shadow.caps[name] = gl.isEnabled(gl[name]);
         shadow.depthFunc = gl.getParameter(gl.DEPTH_FUNC);
         shadow.depthMask = gl.getParameter(gl.DEPTH_WRITEMASK);
@@ -158,6 +175,10 @@ function readShadow(gl) {
         shadow.frontFace = gl.getParameter(gl.FRONT_FACE);
         const clearColor = gl.getParameter(gl.COLOR_CLEAR_VALUE);
         if (clearColor && clearColor.length === 4) shadow.clearColor = Array.from(clearColor);
+        const blendColor = gl.getParameter(gl.BLEND_COLOR);
+        if (blendColor && blendColor.length === 4) shadow.blendColor = Array.from(blendColor);
+        shadow.clearDepth = gl.getParameter(gl.DEPTH_CLEAR_VALUE);
+        shadow.clearStencil = gl.getParameter(gl.STENCIL_CLEAR_VALUE);
     } catch (e) {
         // A host fork may not expose every query; keep the defaults.
     }
@@ -307,6 +328,15 @@ export class CommandRecorder {
             case 'viewport':
                 shadow.viewport = [args[0], args[1], args[2], args[3]];
                 break;
+            case 'scissor':
+                shadow.scissor = [args[0], args[1], args[2], args[3]];
+                break;
+            case 'depthRange':
+                shadow.depthRange = [args[0], args[1]];
+                break;
+            case 'polygonOffset':
+                shadow.polygonOffset = [args[0], args[1]];
+                break;
             case 'useProgram':
                 shadow.program = args[0] ?? null;
                 break;
@@ -360,8 +390,17 @@ export class CommandRecorder {
                 shadow.blendEqRGB = args[0];
                 shadow.blendEqA = args[1];
                 break;
+            case 'blendColor':
+                shadow.blendColor = [args[0], args[1], args[2], args[3]];
+                break;
             case 'clearColor':
                 shadow.clearColor = [args[0], args[1], args[2], args[3]];
+                break;
+            case 'clearDepth':
+                shadow.clearDepth = args[0];
+                break;
+            case 'clearStencil':
+                shadow.clearStencil = args[0];
                 break;
             case 'stencilFunc':
                 shadow.stencilFunc.front = [args[0], args[1], args[2]];
@@ -464,13 +503,19 @@ export class CommandRecorder {
             else gl.disable(gl[name]);
         }
         gl.depthFunc(shadow.depthFunc);
+        gl.depthRange(shadow.depthRange[0], shadow.depthRange[1]);
         gl.depthMask(shadow.depthMask);
         gl.colorMask(shadow.colorMask[0], shadow.colorMask[1], shadow.colorMask[2], shadow.colorMask[3]);
         gl.cullFace(shadow.cullFace);
         gl.frontFace(shadow.frontFace);
+        gl.polygonOffset(shadow.polygonOffset[0], shadow.polygonOffset[1]);
+        gl.scissor(shadow.scissor[0], shadow.scissor[1], shadow.scissor[2], shadow.scissor[3]);
         gl.blendFuncSeparate(shadow.blendSrcRGB, shadow.blendDstRGB, shadow.blendSrcA, shadow.blendDstA);
         gl.blendEquationSeparate(shadow.blendEqRGB, shadow.blendEqA);
+        gl.blendColor(shadow.blendColor[0], shadow.blendColor[1], shadow.blendColor[2], shadow.blendColor[3]);
         gl.clearColor(shadow.clearColor[0], shadow.clearColor[1], shadow.clearColor[2], shadow.clearColor[3]);
+        gl.clearDepth(shadow.clearDepth);
+        gl.clearStencil(shadow.clearStencil);
         gl.stencilFuncSeparate(gl.FRONT, shadow.stencilFunc.front[0], shadow.stencilFunc.front[1], shadow.stencilFunc.front[2]);
         gl.stencilFuncSeparate(gl.BACK, shadow.stencilFunc.back[0], shadow.stencilFunc.back[1], shadow.stencilFunc.back[2]);
         gl.stencilMaskSeparate(gl.FRONT, shadow.stencilMask.front);
@@ -499,11 +544,19 @@ export class CommandRecorder {
             gl.disable(gl.STENCIL_TEST);
             gl.disable(gl.CULL_FACE);
             gl.disable(gl.SCISSOR_TEST);
+            gl.disable(gl.POLYGON_OFFSET_FILL);
             gl.enable(gl.BLEND);
             gl.blendEquation(gl.FUNC_ADD);
             gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+            gl.blendColor(0, 0, 0, 0);
             gl.colorMask(true, true, true, true);
             gl.depthMask(true);
+            gl.depthRange(0, 1);
+            gl.frontFace(gl.CCW);
+            gl.polygonOffset(0, 0);
+            gl.scissor(0, 0, gl.canvas.width, gl.canvas.height);
+            gl.clearDepth(1);
+            gl.clearStencil(0);
             gl.stencilMask(0xff);
             gl.useProgram(null);
             gl.bindVertexArray(null);
