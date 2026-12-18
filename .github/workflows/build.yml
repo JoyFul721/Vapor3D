@@ -113,7 +113,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.release.outputs.tag }}
           NOTES_PATH: ${{ steps.notes.outputs.path }}
-        run: gh release create "$TAG" "vapor3d-sdk/dist/vapor3d.js" --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH" --verify-tag
+        run: gh release create "$TAG" "dist/vapor3d.js" --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH" --verify-tag
 
       - name: Upload to existing Release
         if: ${{ steps.release.outputs.is_release == 'false' && !github.event.release.prerelease }}
