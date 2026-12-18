@@ -107,13 +107,22 @@ jobs:
           fi
           echo "path=/tmp/release-notes.md" >> "$GITHUB_OUTPUT"
 
-      - name: Create Release
+      - name: Create Draft Release
         if: ${{ steps.release.outputs.is_release == 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.release.outputs.tag }}
           NOTES_PATH: ${{ steps.notes.outputs.path }}
-        run: gh release create "$TAG" "dist/vapor3d.js" --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH" --verify-tag
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true; then
+            echo "Draft release for ${TAG} already exists"
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error title=Release already exists::Release ${TAG} is already published. Bump the version in vapor3d-sdk/package.json first."
+            exit 1
+          else
+            gh release create "$TAG" "dist/vapor3d.js" --draft --title "Vapor 3D ${TAG} (Draft)" --notes-file "$NOTES_PATH" --verify-tag
+          fi
 
       - name: Upload to existing Release
         if: ${{ steps.release.outputs.is_release == 'false' && !github.event.release.prerelease }}
@@ -150,3 +159,15 @@ jobs:
           desc: Vapor 3D - WebGL2 3D Engine
           readme: ${{ steps.read_readme.outputs.content }}
           changelog: ${{ steps.notes.outputs.path }}
+
+      - name: Publish Release
+        if: ${{ steps.release.outputs.is_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          NOTES_PATH: ${{ steps.notes.outputs.path }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true; then
+            gh release edit "$TAG" --draft=false --latest --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH"
+          fi

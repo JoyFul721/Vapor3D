@@ -458,24 +458,32 @@ export class CommandRecorder {
         return !!this.lastFrame && this.lastFrame !== this.replayedFrame;
     }
 
-    replay() {
+    // targetFramebuffer redirects Vapor's "screen" (null bindings) into the
+    // render target the host is drawing into, e.g. Gandi's stage FBO.
+    replay(targetFramebuffer = null) {
         const frame = this.lastFrame;
         if (!frame) return false;
         const gl = this.realGl;
         try {
-            this.applyShadow(frame.initialState);
+            this.applyShadow(frame.initialState, targetFramebuffer);
             const commands = frame.commands;
             if (commands) {
                 const cache = this.methodCache || (this.methodCache = new Map());
+                const remap = targetFramebuffer !== null;
                 for (let i = 0; i < commands.length; i += 2) {
                     const method = commands[i];
+                    const args = commands[i + 1];
+                    if (remap && method === 'bindFramebuffer' && args[1] == null && args[0] !== gl.READ_FRAMEBUFFER) {
+                        gl.bindFramebuffer(args[0], targetFramebuffer);
+                        continue;
+                    }
                     let fn = cache.get(method);
                     if (fn === undefined) {
                         fn = gl[method];
                         if (typeof fn !== 'function') continue;
                         cache.set(method, fn);
                     }
-                    fn.apply(gl, commands[i + 1]);
+                    fn.apply(gl, args);
                 }
             }
             this.replayedFrame = frame;
@@ -486,14 +494,15 @@ export class CommandRecorder {
             this.replayedFrame = null;
             return false;
         } finally {
-            this.restoreHostState();
+            this.restoreHostState(targetFramebuffer);
         }
     }
 
-    applyShadow(shadow) {
+    applyShadow(shadow, targetFramebuffer = null) {
         const gl = this.realGl;
-        gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.framebuffer);
-        if (shadow.framebuffer) {
+        const framebuffer = targetFramebuffer !== null ? targetFramebuffer : shadow.framebuffer;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+        if (framebuffer) {
             gl.viewport(shadow.viewport[0], shadow.viewport[1], shadow.viewport[2], shadow.viewport[3]);
         } else {
             gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
@@ -535,10 +544,10 @@ export class CommandRecorder {
     }
 
     // Scratch's renderer only sets these once and then assumes they never change.
-    restoreHostState() {
+    restoreHostState(targetFramebuffer = null) {
         const gl = this.realGl;
         try {
-            gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, targetFramebuffer);
             gl.viewport(0, 0, gl.canvas.width, gl.canvas.height);
             gl.disable(gl.DEPTH_TEST);
             gl.disable(gl.STENCIL_TEST);

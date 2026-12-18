@@ -4,7 +4,7 @@
 
 ![初始化](/blocks/vapor3D_gl_Init.svg)
 
-`Core.init`：接管 Scratch 舞台的 WebGL2 上下文，不额外创建画布。Vapor3D 的绘制在 Scratch 重绘舞台时先于精灵合成到同一画布。
+`Core.init`：接管 Scratch 舞台的 WebGL2 上下文，不额外创建画布。Vapor3D 的绘制在 Scratch 重绘舞台时先于精灵合成到同一画布。在 Gandi 启用着色器 / 后处理时，Vapor3D 会绘制进其舞台离屏缓冲，与后处理、精灵合成保持同一顺序。
 
 ::: warning 需要 WebGL2
 Vapor3D 依赖 VAO、实例化绘制、浮点纹理等 WebGL2 特性，只有 WebGL1 上下文时会直接报错。

@@ -14,10 +14,66 @@ export function installFrameHook(renderer, runtime, core) {
     const originalDraw = renderer.draw;
     const originalDrawThese = renderer._drawThese;
 
+    let drawDepth = 0;
+    let replayedInDraw = false;
+    const depthReady = new WeakSet();
+
     // Touching, silhouette and stamp passes use another draw list or projection.
     function isMainPass(rendererInstance, drawables, projection) {
         return drawables === rendererInstance._drawList
             && projection === rendererInstance._projection;
+    }
+
+    // Gandi draws the stage into an offscreen framebuffer before its
+    // post-processing and sprite passes, so Vapor must render into whatever
+    // target the host is drawing into. That keeps Vapor under the sprites and
+    // inside the post-processing chain.
+    function resolveTarget(rendererInstance) {
+        const gl = rendererInstance.gl || rendererInstance._gl;
+        if (!gl || typeof gl.getParameter !== 'function') return null;
+        let target = null;
+        try {
+            target = gl.getParameter(gl.FRAMEBUFFER_BINDING) || null;
+        } catch (e) {
+            return null;
+        }
+        if (target) ensureDepth(gl, rendererInstance, target);
+        return target;
+    }
+
+    // Vapor scenes rely on depth/stencil; host FBOs (like Gandi's stage FBO)
+    // may only have a color attachment. Attach one once per framebuffer object.
+    function ensureDepth(gl, rendererInstance, framebuffer) {
+        if (depthReady.has(framebuffer)) return;
+        depthReady.add(framebuffer);
+        // gandi3 makes `fbo` a getter with side effects (marks the scene texture
+        // as read, which disables its direct-draw path); only read plain fields.
+        const fbo = rendererInstance._fbo || readOwnFbo(rendererInstance);
+        const own = fbo && fbo.framebuffer === framebuffer;
+        const width = (own && fbo.width) || gl.canvas?.width || 1;
+        const height = (own && fbo.height) || gl.canvas?.height || 1;
+        try {
+            const prevFb = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+            gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+            const type = gl.getFramebufferAttachmentParameter(
+                gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE);
+            if (type === gl.NONE) {
+                const rb = gl.createRenderbuffer();
+                gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+                gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, width, height);
+                gl.framebufferRenderbuffer(
+                    gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, rb);
+                gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+            }
+            gl.bindFramebuffer(gl.FRAMEBUFFER, prevFb);
+        } catch (e) {
+            // Leave the host framebuffer as it was.
+        }
+    }
+
+    function readOwnFbo(rendererInstance) {
+        const desc = Object.getOwnPropertyDescriptor(rendererInstance, 'fbo');
+        return desc && Object.prototype.hasOwnProperty.call(desc, 'value') ? desc.value : null;
     }
 
     function hookedDraw(...args) {
@@ -30,20 +86,26 @@ export function installFrameHook(renderer, runtime, core) {
         }
         // Scratch skips draw() unless dirty.
         this.dirty = true;
-        return originalDraw.apply(this, args);
+        replayedInDraw = false;
+        drawDepth++;
+        try {
+            return originalDraw.apply(this, args);
+        } finally {
+            drawDepth--;
+        }
     }
 
     function hookedDrawThese(drawables, drawMode, projection, opts) {
-        // Gandi's first stage pass ends at its post-processing boundary and
-        // draws to an offscreen target. Replay in the final screen pass.
-        const gandiOffscreenPass = this._gandiShaderManager?.isSupported &&
-            opts?.endIndex !== undefined && opts?.startIndex === undefined;
-        if (!gandiOffscreenPass && isMainPass(this, drawables, projection)) {
-            try {
-                // Replay every draw so the frame persists.
-                core.replay();
-            } catch (e) {
-                console.error('Vapor3D: frame injection failed', e);
+        if (isMainPass(this, drawables, projection)) {
+            // Gandi splits one draw into an offscreen pass and a screen pass;
+            // replay once per draw, before the first pass draws its sprites.
+            if (drawDepth === 0 || !replayedInDraw) {
+                replayedInDraw = true;
+                try {
+                    core.replay(resolveTarget(this));
+                } catch (e) {
+                    console.error('Vapor3D: frame injection failed', e);
+                }
             }
         }
         return originalDrawThese.call(this, drawables, drawMode, projection, opts);

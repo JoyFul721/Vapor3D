@@ -14,9 +14,9 @@ export class Core {
         realGl.getExtension('EXT_color_buffer_float');
     }
 
-    // Runs inside the host's draw pass.
-    replay() {
-        return this.recorder.replay();
+    // Runs inside the host's draw pass, into the host's current render target.
+    replay(targetFramebuffer) {
+        return this.recorder.replay(targetFramebuffer);
     }
 
     // Ends the current frame segment.
