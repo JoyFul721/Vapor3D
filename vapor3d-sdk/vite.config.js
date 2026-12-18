@@ -14,7 +14,7 @@ const banner = [
     "// ID: vapor3D",
     "// Description: High-performance, programmable WebGL2 3D engine",
     `// By: ${contributors.map((u) => `${u} <https://github.com/${u}>`).join(", ")}`,
-    "// License: MPL-2.0 AND MIT",
+    "// License: MPL-2.0",
     `// Version: ${version}`,
     "",
 ].join("\n");

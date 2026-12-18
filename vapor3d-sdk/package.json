@@ -1,6 +1,6 @@
 {
     "name": "vapor3d-sdk",
-    "version": "5.0.4.1",
+    "version": "5.0.5",
     "private": true,
     "type": "module",
     "scripts": {

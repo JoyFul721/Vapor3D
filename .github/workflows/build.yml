@@ -1,12 +1,17 @@
 name: Node.js Build
 
 on:
-  release:
-    types: [published]
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -16,39 +21,104 @@ jobs:
         working-directory: ./vapor3d-sdk
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release
+        id: release
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_TAG_NAME: ${{ github.event.release.tag_name }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+          elif [ "$EVENT_NAME" = "release" ] && [ -n "$EVENT_TAG_NAME" ]; then
+            tag="$EVENT_TAG_NAME"
+          else
+            tag="v${version}"
+          fi
+          if [ "$tag" != "v${version}" ]; then
+            echo "::error title=Version mismatch::tag ${tag} does not match vapor3d-sdk/package.json version v${version}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "is_release=$([ "$EVENT_NAME" != "release" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "is_manual=$([ "$EVENT_NAME" = "workflow_dispatch" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Create release tag
+        if: ${{ steps.release.outputs.is_manual == 'true' }}
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            if [ "$(git rev-parse "${TAG}^{commit}")" != "$(git rev-parse HEAD)" ]; then
+              echo "::error title=Tag already exists::Release tag ${TAG} already exists on a different commit. Bump the version in vapor3d-sdk/package.json first."
+              exit 1
+            fi
+            echo "Tag ${TAG} already points at ${GITHUB_SHA}"
+          else
+            git tag -a "${TAG}" -m "Release ${TAG}"
+            git push origin "refs/tags/${TAG}"
+          fi
 
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: vapor3d-sdk/package-lock.json
-      
+
       - run: npm ci
         name: Install dependencies
-      
+
       - run: npm run build
         name: Build
-      
-      - name: Create timestamp
-        id: timestamp
-        if: ${{ github.event_name != 'release' }}
-        run: echo "value=$(date -u '+%Y-%m-%d-%H-%M-%S')" >> "$GITHUB_OUTPUT"
-      
-      - name: Upload to Release
-        if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+
+      - name: Read release notes
+        id: notes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TAG: ${{ steps.release.outputs.tag }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$RELEASE_BODY" ]; then
+            printf '%s' "$RELEASE_BODY" > /tmp/release-notes.md
+            echo "path=/tmp/release-notes.md" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          file="../changelogs/${TAG}.md"
+          if [ -f "$file" ]; then
+            cat "$file" > /tmp/release-notes.md
+          else
+            prev="$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" HEAD || true)"
+            if [ -n "$prev" ]; then
+              git log "${prev}..HEAD" --pretty=format:"- %s (%h)" > /tmp/release-notes.md
+            else
+              git log -20 --pretty=format:"- %s (%h)" > /tmp/release-notes.md
+            fi
+          fi
+          echo "path=/tmp/release-notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Create Release
+        if: ${{ steps.release.outputs.is_release == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          NOTES_PATH: ${{ steps.notes.outputs.path }}
+        run: gh release create "$TAG" "vapor3d-sdk/dist/vapor3d.js" --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH" --verify-tag
+
+      - name: Upload to existing Release
+        if: ${{ steps.release.outputs.is_release == 'false' && !github.event.release.prerelease }}
         uses: softprops/action-gh-release@v3
         with:
-          files: vapor3d-sdk/dist/vapor3d.js
-      
-      - name: Publish Snapshot
-        if: ${{ github.event_name != 'release' }}
-        uses: softprops/action-gh-release@v3
-        with:
-          tag_name: snapshot-${{ steps.timestamp.outputs.value }}
-          target_commitish: ${{ github.sha }}
-          name: Snapshot ${{ steps.timestamp.outputs.value }}
-          body: Automated build from commit ${{ github.sha }}
-          prerelease: true
           files: vapor3d-sdk/dist/vapor3d.js
 
       - name: Read readme
@@ -63,24 +133,20 @@ jobs:
           } >> "$GITHUB_OUTPUT"
         shell: bash
 
-      - name: Handle Tag Name
-        id: handle_tag_name
-        env:
-          TAG_NAME: ${{ github.event.release.tag_name }}
-        run: echo "tag_name=${TAG_NAME#v}" >> "$GITHUB_OUTPUT"
-        shell: bash
-
       - name: Vapor Deploy
         uses: IMG-F/vapor-deploy@v1.0.1
-        if: ${{ github.event_name == 'release' && github.event.release.prerelease == false }}
+        if: ${{ steps.release.outputs.is_release == 'true' || (github.event_name == 'release' && github.event.release.prerelease == false) }}
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          NOTES_PATH: ${{ steps.notes.outputs.path }}
         with:
           file: vapor3d-sdk/dist/vapor3d.js
           project-oid: 69ec6f402a7d36316189c3cb
           token: ${{ secrets.CCW_TOKEN }}
           eid: vapor3D
           cover: .github/cover.png
-          version: ${{ steps.handle_tag_name.outputs.tag_name }}
+          version: ${{ env.VERSION }}
           name: Vapor 3D
           desc: Vapor 3D - WebGL2 3D Engine
           readme: ${{ steps.read_readme.outputs.content }}
-          changelog: ${{ github.event.release.body }}
+          changelog: ${{ steps.notes.outputs.path }}

@@ -95,10 +95,10 @@ export class Shader {
         }
     }
 
-    setUniformArray(name, array, kind = 'f', size = 1) {
+    setUniformArray(name, array, kind = 'f') {
         const loc = this.getUniformLocation(name);
         if (!loc) return;
-        const fn = this.gl[`uniform${size}${kind}v`];
+        const fn = this.gl[`uniform1${kind}v`];
         if (fn) fn.call(this.gl, loc, array);
     }
 

@@ -52,21 +52,26 @@ Vapor3D 提供以下积木，用于设置 Shader 的 Uniform 变量：
 
 ### 上传数组 Uniform
 
-`Shader_SetArray`：将 Scratch 列表作为数组上传到 uniform。
+`Shader_SetArray`：将 Scratch 列表作为一维标量数组上传到 uniform。
 
 | 参数 | 说明 |
 |---|---|
 | INDEX | 着色器在 Registry 中的索引 |
 | NAME | uniform 变量名 |
 | LIST | 全局列表名 |
-| TYPE | `GL_FLOAT`、`GL_INT`、`GL_UNSIGNED_INT` 等 |
-| SIZE | 分量数，1–4 |
+| TYPE | GLSL 标量类型：`float`、`int`、`uint` |
 
-例如 `SIZE = 3`、`TYPE = GL_FLOAT` 对应 `uniform vec3 data[N];`。
+GLSL 中声明固定长度的标量数组，类型须与积木中选择的 `float`、`int` 或 `uint` 匹配。向量和矩阵的数据按顺序放入列表，再在 GLSL 中构造。例如列表 `[1, 2, 3, 4, 5, 6]`：
 
-::: tip 提示
-GLSL 中数组必须声明固定长度，如 `uniform vec3 data[8];`。
-:::
+```glsl
+uniform float data[6];
+
+vec3 readVector(int offset) {
+    return vec3(data[offset], data[offset + 1], data[offset + 2]);
+}
+```
+
+`readVector(0)` 得到 `vec3(1, 2, 3)`，`readVector(3)` 得到 `vec3(4, 5, 6)`。构造 `mat4` 时按列依次传入 16 个值。
 
 ::: warning 注意
 设置 Uniform 前，请确保目标 Shader 已激活。

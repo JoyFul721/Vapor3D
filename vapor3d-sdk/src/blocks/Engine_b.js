@@ -28,6 +28,7 @@ export const EngineMenus = {
                 "R32F", "RG32F", "RGB32F", "RGBA32F",
                 "R11G11B10F"
         ],
+        GLSLTypeMenu: ["float", "int", "uint"],
         GLTypeMenu: [
                 "GL_FLOAT",
                 "GL_UNSIGNED_BYTE", "GL_BYTE",
@@ -129,7 +130,7 @@ export const EngineBlocks = [
         { opcode: "Shader_SetFloat", blockType: "command", text: "Shader [INDEX] .setFloat [NAME] [V]", arguments: { INDEX: { type: "number" }, NAME: { type: "string" }, V: { type: "number" } } },
         { opcode: "Shader_SetInt", blockType: "command", text: "Shader [INDEX] .setInt [NAME] [V]", arguments: { INDEX: { type: "number" }, NAME: { type: "string" }, V: { type: "number" } } },
         { opcode: "Shader_SetBool", blockType: "command", text: "Shader [INDEX] .setBool [NAME] [V]", arguments: { INDEX: { type: "number" }, NAME: { type: "string" }, V: { type: "number", defaultValue: 0 } } },
-        { opcode: "Shader_SetArray", blockType: "command", text: "Shader [INDEX] .setArray [NAME] [LIST] type [TYPE] size [SIZE]", arguments: { INDEX: { type: "number" }, NAME: { type: "string" }, LIST: { type: "string", menu: "listMenu" }, TYPE: { type: "string", menu: "GLTypeMenu", defaultValue: "GL_FLOAT" }, SIZE: { type: "number", defaultValue: 1 } } },
+        { opcode: "Shader_SetArray", blockType: "command", text: "Shader [INDEX] .setArray [NAME] [LIST] type [TYPE]", arguments: { INDEX: { type: "number" }, NAME: { type: "string" }, LIST: { type: "string", menu: "listMenu" }, TYPE: { type: "string", menu: "GLSLTypeMenu", defaultValue: "float" } } },
         { opcode: "Shader_Destroy", blockType: "command", text: "Shader [INDEX] .destroy", arguments: { INDEX: { type: "number" } } },
 
         { blockType: "label", text: "Framebuffer" },

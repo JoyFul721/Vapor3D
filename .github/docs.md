@@ -12,13 +12,15 @@
 <br>
 
 ## 友情链接：
+[翠色核心 — H2OMERO](https://ccw.site/s/8lpYkm)
 [跳舞的线 — H2OMERO](https://ccw.site/s/zo4xQd)
 [ACT — H2OMERO](https://ccw.site/s/g7jWAa)
 [肢体引擎 — 乌龙茶速递](https://ccw.site/s/6NjG26)
 [Demo — 雨荷](https://ccw.site/s/dgjBA9)
 <br>
 
-## 鸣谢(按贡献时间倒序)：
-[IMG](https://www.ccw.site/student/60bf2902fa5edd0db169b13b)
+## Contributors:
+[Joy_Ful](https://www.ccw.site/student/63a2ed71e9bc643fdde156b2)
 [雨荷](https://www.ccw.site/student/6173a5acad3f6223b24e4f71)
+[IMG](https://www.ccw.site/student/60bf2902fa5edd0db169b13b)
 [H2OMERO](https://www.ccw.site/student/6038b6833766f43be93a6217)

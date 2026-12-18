@@ -202,7 +202,7 @@ export class EngineHandlers {
         if (!shader) return;
         shader.setInt(NAME, Boolean(Number(V)) ? 1 : 0);
     }
-    Shader_SetArray({ INDEX, NAME, LIST, TYPE = "GL_FLOAT", SIZE = 1 }) {
+    Shader_SetArray({ INDEX, NAME, LIST, TYPE = "float" }) {
         const shader = this.registry.get('shaders', INDEX);
         if (!shader) return;
         const listData = this.getListData(LIST);
@@ -210,25 +210,15 @@ export class EngineHandlers {
         const numbers = listData.map(Number);
         if (numbers.some(v => !Number.isFinite(v))) return console.error(`Vapor3D: List "${LIST}" contains invalid numbers`);
 
-        const size = Number(SIZE);
-        if (![1, 2, 3, 4].includes(size)) return console.error(`Vapor3D: Invalid SIZE=${SIZE} (expected 1..4)`);
-        if (numbers.length % size !== 0) {
-            return console.error(`Vapor3D: ${numbers.length} items cannot be divided evenly by size=${size}`);
-        }
-
         const config = {
-            GL_FLOAT: { kind: 'f', ArrayType: Float32Array },
-            GL_INT: { kind: 'i', ArrayType: Int32Array },
-            GL_SHORT: { kind: 'i', ArrayType: Int32Array },
-            GL_BYTE: { kind: 'i', ArrayType: Int32Array },
-            GL_UNSIGNED_INT: { kind: 'ui', ArrayType: Uint32Array },
-            GL_UNSIGNED_SHORT: { kind: 'i', ArrayType: Int32Array },
-            GL_UNSIGNED_BYTE: { kind: 'i', ArrayType: Int32Array },
+            float: { kind: 'f', ArrayType: Float32Array },
+            int: { kind: 'i', ArrayType: Int32Array },
+            uint: { kind: 'ui', ArrayType: Uint32Array },
         }[TYPE];
-        if (!config) return console.error(`Vapor3D: Invalid TYPE="${TYPE}"`);
+        if (!config?.ArrayType) return console.error(`Vapor3D: Invalid TYPE="${TYPE}"`);
 
         const values = config.kind === 'f' ? numbers : numbers.map(v => Math.trunc(v));
-        shader.setUniformArray(NAME, new config.ArrayType(values), config.kind, size);
+        shader.setUniformArray(NAME, new config.ArrayType(values), config.kind);
     }
     Shader_Destroy({ INDEX }) {
         const idx = Number(INDEX);
