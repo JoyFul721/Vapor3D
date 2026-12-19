@@ -1,0 +1,53 @@
+name: Snapshot Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./vapor3d-sdk
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: vapor3d-sdk/package-lock.json
+
+      - run: npm ci
+        name: Install dependencies
+
+      - run: npm run build
+        name: Build
+
+      - name: Build tag
+        id: tag
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          ts="$(date -u '+%Y%m%d-%H%M%S')"
+          echo "tag=snapshot-v${version}-${ts}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Snapshot
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.tag.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Vapor 3D ${{ steps.tag.outputs.tag }}
+          body: |
+            Automated snapshot build from ${{ github.ref_name }}@${{ steps.tag.outputs.short_sha }}.
+          prerelease: true
+          make_latest: false
+          files: vapor3d-sdk/dist/vapor3d.js
