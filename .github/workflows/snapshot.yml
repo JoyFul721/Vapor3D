@@ -35,19 +35,17 @@ jobs:
         id: tag
         run: |
           set -euo pipefail
-          version="$(node -p "require('./package.json').version")"
-          ts="$(date -u '+%Y%m%d-%H%M%S')"
-          echo "tag=snapshot-v${version}-${ts}" >> "$GITHUB_OUTPUT"
-          echo "short_sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          ts="$(date -u '+%Y-%m-%d-%H-%M-%S')"
+          echo "ts=${ts}" >> "$GITHUB_OUTPUT"
+          echo "tag=snapshot-${ts}" >> "$GITHUB_OUTPUT"
 
       - name: Publish Snapshot
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.tag.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: Vapor 3D ${{ steps.tag.outputs.tag }}
-          body: |
-            Automated snapshot build from ${{ github.ref_name }}@${{ steps.tag.outputs.short_sha }}.
+          name: Snapshot ${{ steps.tag.outputs.ts }}
+          body: Automated build from commit ${{ github.sha }}
           prerelease: true
           make_latest: false
           files: vapor3d-sdk/dist/vapor3d.js

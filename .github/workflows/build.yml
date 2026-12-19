@@ -1,4 +1,4 @@
-name: Node.js Build
+name: Release Build
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
             echo "::error title=Release already exists::Release ${TAG} is already published. Bump the version in vapor3d-sdk/package.json first."
             exit 1
           else
-            gh release create "$TAG" "dist/vapor3d.js" --draft --title "Vapor 3D ${TAG} (Draft)" --notes-file "$NOTES_PATH" --verify-tag
+            gh release create "$TAG" "dist/vapor3d.js" --draft --title "Vapor3D ${TAG} (Draft)" --notes-file "$NOTES_PATH" --verify-tag
           fi
 
       - name: Upload to existing Release
@@ -169,5 +169,5 @@ jobs:
         run: |
           set -euo pipefail
           if gh release view "$TAG" --json isDraft --jq '.isDraft' | grep -qx true; then
-            gh release edit "$TAG" --draft=false --latest --title "Vapor 3D ${TAG}" --notes-file "$NOTES_PATH"
+            gh release edit "$TAG" --draft=false --latest --title "Vapor3D ${TAG}" --notes-file "$NOTES_PATH"
           fi
