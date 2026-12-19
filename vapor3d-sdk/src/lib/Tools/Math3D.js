@@ -1,5 +1,5 @@
 //  GL 列主序
-// 这有一个坑，Float32Array 是对象而不是数组
+
 const DEG2RAD = Math.PI / 180;
 const RAD2DEG = 180 / Math.PI;
 

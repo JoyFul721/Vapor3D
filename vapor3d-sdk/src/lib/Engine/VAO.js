@@ -121,7 +121,7 @@ export class VAO {
         this.unbind();
     }
 
-    updateInstanceBuffer(dataArray, location) {
+    updateInstanceBuffer(dataArray, location, options = {}) {
         const rec = this.instanceAttribs.get(location);
         if (!rec) return false;
 
@@ -135,6 +135,30 @@ export class VAO {
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
 
+        if (!rec.isMatrix) {
+            const size = options.size ?? rec.size;
+            const type = options.type ?? rec.type;
+            const divisor = options.divisor ?? rec.divisor;
+            const repoint = size !== rec.size || type !== rec.type;
+            const redivisor = divisor !== rec.divisor;
+            rec.size = size;
+            rec.type = type;
+            rec.divisor = divisor;
+
+            if (repoint) {
+                this.bind();
+                gl.bindBuffer(gl.ARRAY_BUFFER, rec.vbo);
+                gl.vertexAttribPointer(location, size, type, false, 0, 0);
+                gl.bindBuffer(gl.ARRAY_BUFFER, null);
+                this.unbind();
+            }
+            if (redivisor) {
+                this.bind();
+                gl.vertexAttribDivisor(location, divisor);
+                this.unbind();
+            }
+        }
+
         rec.count = dataArray.length / rec.size;
         this._recalcInstanceCount();
         return true;
@@ -144,6 +168,8 @@ export class VAO {
         this.bind();
         this.gl.vertexAttribDivisor(location, divisor);
         this.unbind();
+        const rec = this.instanceAttribs.get(location);
+        if (rec) rec.divisor = divisor;
     }
 
     setInstanceCount(count) {

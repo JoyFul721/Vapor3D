@@ -458,7 +458,7 @@ export class EngineHandlers {
         vao.draw(MODE, COUNT);
     }
     // Instance
-    VAO_AddInstanceBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT", DIVISOR = 1 }) {
+    VAO_SetInstanceBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT", DIVISOR = 1 }) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
@@ -481,13 +481,18 @@ export class EngineHandlers {
         const values = typeInfo.integer ? numbers.map(v => Math.trunc(v)) : numbers;
         const dataArray = new typeInfo.ArrayType(values);
         const loc = Number(LOC);
-        const divisor = Math.max(0, Math.trunc(Number(DIVISOR) || 1));
+        const divisor = Math.max(0, Math.trunc(Number(DIVISOR) || 0));
 
-        if (!vao.updateInstanceBuffer(dataArray, loc)) {
+        for (const [base, rec] of vao.instanceAttribs) {
+            if (rec.isMatrix && loc >= base && loc < base + 4)
+                return console.error(`Vapor3D: Location ${loc} is occupied by a mat4 instance buffer`);
+        }
+
+        if (!vao.updateInstanceBuffer(dataArray, loc, { size: SIZE, type: typeInfo.glType, divisor })) {
             vao.addInstanceBuffer(dataArray, loc, SIZE, typeInfo.glType, divisor);
         }
     }
-    VAO_AddInstanceMatrix4({ INDEX, LIST, LOC }) {
+    VAO_SetInstanceMatrix4({ INDEX, LIST, LOC }) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
@@ -501,10 +506,18 @@ export class EngineHandlers {
 
         const data = new Float32Array(numbers);
         const loc = Number(LOC);
+        for (let i = 0; i < 4; i++) {
+            const rec = vao.instanceAttribs.get(loc + i);
+            if (rec && !(i === 0 && rec.isMatrix))
+                return console.error(`Vapor3D: Location ${loc + i} is already used by another instance buffer`);
+        }
         if (!vao.updateInstanceBuffer(data, loc)) {
             vao.addInstanceMatrix4(data, loc);
         }
     }
+    // Legacy opcodes for projects saved before setInstanceBuffer / setInstanceMatrix4
+    VAO_AddInstanceBuffer(args) { return this.VAO_SetInstanceBuffer(args); }
+    VAO_AddInstanceMatrix4(args) { return this.VAO_SetInstanceMatrix4(args); }
     VAO_SetInstanceCount({ INDEX, COUNT }) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return;

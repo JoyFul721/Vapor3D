@@ -106,6 +106,13 @@ jobs:
             fi
           fi
           echo "path=/tmp/release-notes.md" >> "$GITHUB_OUTPUT"
+          delimiter="$(openssl rand -hex 16)"
+          {
+            echo "content<<${delimiter}"
+            cat /tmp/release-notes.md
+            echo
+            echo "${delimiter}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Create Draft Release
         if: ${{ steps.release.outputs.is_release == 'true' }}
@@ -155,10 +162,10 @@ jobs:
           eid: vapor3D
           cover: .github/cover.png
           version: ${{ env.VERSION }}
-          name: Vapor 3D
+          name: Vapor3D
           desc: Vapor 3D - WebGL2 3D Engine
           readme: ${{ steps.read_readme.outputs.content }}
-          changelog: ${{ steps.notes.outputs.path }}
+          changelog: ${{ steps.notes.outputs.content }}
 
       - name: Publish Release
         if: ${{ steps.release.outputs.is_release == 'true' }}
