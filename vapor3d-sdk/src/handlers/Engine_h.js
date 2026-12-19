@@ -515,19 +515,6 @@ export class EngineHandlers {
             vao.addInstanceMatrix4(data, loc);
         }
     }
-    // Legacy opcodes for projects saved before setInstanceBuffer / setInstanceMatrix4
-    VAO_AddInstanceBuffer(args) { return this.VAO_SetInstanceBuffer(args); }
-    VAO_AddInstanceMatrix4(args) { return this.VAO_SetInstanceMatrix4(args); }
-    VAO_SetInstanceCount({ INDEX, COUNT }) {
-        const vao = this.registry.get('vaos', INDEX);
-        if (!vao) return;
-        vao.setInstanceCount(COUNT);
-    }
-    VAO_SetDivisor({ INDEX, LOC, DIVISOR }) {
-        const vao = this.registry.get('vaos', INDEX);
-        if (!vao) return;
-        vao.setDivisor(Number(LOC), Math.max(0, Math.trunc(Number(DIVISOR) || 0)));
-    }
     VAO_DrawInstanced({ INDEX, COUNT, MODE, INSTANCES }) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return;

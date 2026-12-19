@@ -12,7 +12,6 @@ export class VAO {
         this.vertexAttribs = new Map();
         this.instanceAttribs = new Map();   // baseLocation -> record
         this.instanceCount = 0;
-        this.instanceCountLocked = false;
 
         this.registryIndex = -1;
     }
@@ -164,21 +163,7 @@ export class VAO {
         return true;
     }
 
-    setDivisor(location, divisor) {
-        this.bind();
-        this.gl.vertexAttribDivisor(location, divisor);
-        this.unbind();
-        const rec = this.instanceAttribs.get(location);
-        if (rec) rec.divisor = divisor;
-    }
-
-    setInstanceCount(count) {
-        this.instanceCount = Math.max(0, Math.trunc(count) || 0);
-        this.instanceCountLocked = true;
-    }
-
     _recalcInstanceCount() {
-        if (this.instanceCountLocked) return;
         let max = 0;
         for (const rec of this.instanceAttribs.values()) {
             if (rec.count > max) max = rec.count;
