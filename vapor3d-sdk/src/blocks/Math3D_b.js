@@ -390,6 +390,15 @@ export const Math3DBlocks = [
         },
     },
 
+    {
+        opcode: "m4_ToList",
+        blockType: "command",
+        text: "write mat4 [M] to list [LIST]",
+        arguments: {
+            M: { type: "string", defaultValue: "[1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]" },
+            LIST: { type: "string", menu: "listMenu" },
+        },
+    },
     { blockType: "label", text: "TRS" },
     {
         opcode: "TRS_Create",

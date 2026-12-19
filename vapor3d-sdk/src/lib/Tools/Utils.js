@@ -7,8 +7,10 @@ export class Utils {
         if (typeof input === "string" && input.startsWith("[")) {
             return SafeArray.createWithString(input);
         }
-        // 如果 input 是列表名，从 Scratch 运行时查找
-        const list = util.target.lookupVariableByNameAndType(input, "list");
+        const target = util?.target;
+        if (!target) return null;
+        const byId = target.lookupVariableById?.(String(input));
+        const list = byId?.type === "list" ? byId : target.lookupVariableByNameAndType(input, "list");
         return list ? SafeArray.createWithArray(list.value.map(Number)) : null;
     }
 

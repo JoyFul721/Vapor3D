@@ -58,14 +58,19 @@ export class EngineHandlers {
         }
     }
 
-    getListData(name) {
-        // 还是无法获取私有列表数据
+    getListVariable(name, util) {
+        const target = util?.target || this.vm.editingTarget || this.vm.runtime.getTargetForStage();
+        if (!target) return null;
         const key = String(name);
-        const stage = this.vm.runtime.getTargetForStage();
-        const target = this.vm.editingTarget;
-        const list = Object.values(target?.variables || {}).find(v => v.type === 'list' && (v.name === key || v.id === key))
-            || Object.values(stage?.variables || {}).find(v => v.type === 'list' && (v.name === key || v.id === key));
-        return list?.value ?? null;
+        // Scratch resolves local variables before stage variables, including on clones.
+        const byId = target.lookupVariableById?.(key);
+        if (byId?.type === 'list') return byId;
+        const byName = target.lookupVariableByNameAndType?.(key, 'list');
+        return byName?.type === 'list' ? byName : null;
+    }
+
+    getListData(name, util) {
+        return this.getListVariable(name, util)?.value ?? null;
     }
     
     gl_Init() {
@@ -202,10 +207,10 @@ export class EngineHandlers {
         if (!shader) return;
         shader.setInt(NAME, Boolean(Number(V)) ? 1 : 0);
     }
-    Shader_SetArray({ INDEX, NAME, LIST, TYPE = "float" }) {
+    Shader_SetArray({ INDEX, NAME, LIST, TYPE = "float" }, util) {
         const shader = this.registry.get('shaders', INDEX);
         if (!shader) return;
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
         const numbers = listData.map(Number);
         if (numbers.some(v => !Number.isFinite(v))) return console.error(`Vapor3D: List "${LIST}" contains invalid numbers`);
@@ -343,11 +348,11 @@ export class EngineHandlers {
         this.vaosMap.set(NAME, index);
         return index;
     }
-    VAO_AddBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT" }) {
+    VAO_AddBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT" }, util) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
         if (!Number.isInteger(SIZE) || SIZE < 1) return console.error(`Vapor3D: Invalid SIZE=${SIZE}`);
         if (listData.length % SIZE !== 0) return console.error(`Vapor3D: ${listData.length} items cannot be divided evenly by SIZE=${SIZE}`);
@@ -373,7 +378,7 @@ export class EngineHandlers {
         }
     }
 
-    VAO_UpdateBuffer({ INDEX, LIST, LOC, TYPE = "GL_FLOAT" }) {
+    VAO_UpdateBuffer({ INDEX, LIST, LOC, TYPE = "GL_FLOAT" }, util) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
@@ -381,7 +386,7 @@ export class EngineHandlers {
         const rec = vao.vertexAttribs.get(loc);
         if (!rec) return console.warn(`Vapor3D: VAO ${INDEX} has no vertex buffer at location ${loc}`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
 
         const typeInfo = Utils.getGLTypeConfig(vao.gl, TYPE);
@@ -406,11 +411,11 @@ export class EngineHandlers {
         vao.updateBuffer(dataArray, loc);
     }
     
-    VAO_SetIndices({ INDEX, LIST, TYPE = "GL_UNSIGNED_SHORT" }) {
+    VAO_SetIndices({ INDEX, LIST, TYPE = "GL_UNSIGNED_SHORT" }, util) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
 
         const typeInfo = Utils.getGLTypeConfig(vao.gl, TYPE);
@@ -458,11 +463,11 @@ export class EngineHandlers {
         vao.draw(MODE, COUNT);
     }
     // Instance
-    VAO_SetInstanceBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT", DIVISOR = 1 }) {
+    VAO_SetInstanceBuffer({ INDEX, LIST, LOC, SIZE, TYPE = "GL_FLOAT", DIVISOR = 1 }, util) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
         if (!Number.isInteger(SIZE) || SIZE < 1) return console.error(`Vapor3D: Invalid SIZE=${SIZE}`);
         if (listData.length % SIZE !== 0) return console.error(`Vapor3D: ${listData.length} items cannot be divided evenly by SIZE=${SIZE}`);
@@ -492,11 +497,11 @@ export class EngineHandlers {
             vao.addInstanceBuffer(dataArray, loc, SIZE, typeInfo.glType, divisor);
         }
     }
-    VAO_SetInstanceMatrix4({ INDEX, LIST, LOC }) {
+    VAO_SetInstanceMatrix4({ INDEX, LIST, LOC }, util) {
         const vao = this.registry.get('vaos', INDEX);
         if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
         if (listData.length % 16 !== 0)
             return console.error(`Vapor3D: ${listData.length} items cannot be divided evenly by 16 (mat4)`);
@@ -551,11 +556,11 @@ export class EngineHandlers {
         this.texturesMap.set(NAME, index);
         return index;
     }
-    Texture_UpdateFromList({ INDEX, LIST, TYPE }) {
+    Texture_UpdateFromList({ INDEX, LIST, TYPE }, util) {
         const texture = this.registry.get('textures', INDEX);
         if (!texture) return console.warn(`Vapor3D: Texture ${INDEX} not found`);
 
-        const listData = this.getListData(LIST);
+        const listData = this.getListData(LIST, util);
         if (!listData?.length) return console.warn(`Vapor3D: List "${LIST}" is empty or not found`);
 
         const formatInfo = Utils.getFormatConfig(texture.gl, TYPE);

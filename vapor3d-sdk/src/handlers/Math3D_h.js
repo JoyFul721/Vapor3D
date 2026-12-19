@@ -87,6 +87,17 @@ export class Math3DHandlers {
         return v[map[COMP]] ?? 0;
     }
 
+    m4_ToList({ M, LIST }, util) {
+        const list = util?.target?.lookupVariableById?.(String(LIST));
+        const destination = list?.type === 'list' ? list : util?.target?.lookupVariableByNameAndType?.(String(LIST), 'list');
+        if (!destination || destination.type !== 'list') return;
+        const matrix = Utils.parseInput(M, util)?.underlying;
+        if (!Array.isArray(matrix) || matrix.length !== 16) return;
+        const values = matrix.map(Number);
+        if (values.some(value => !Number.isFinite(value))) return;
+        destination.value = values;
+        destination._monitorUpToDate = false;
+    }
     m4_Identity() {
         return Math3DHandlers.MAT4_IDENTITY;
     }
