@@ -194,9 +194,34 @@ export class CommandRecorder {
         this.replayedFrame = null;
         this.methodCache = null;
         this.shadow = readShadow(realGl);
+        this.frameVariables = new Map();
         // Segment owned by an open C block; cleared every VM step so an
         // unbalanced C block can never lock out implicit commits.
         this.protectedSegment = null;
+    }
+
+    setFrameVariable(name, value) {
+        const segment = this.ensureSegment();
+        if (!segment.frameWrites) segment.frameWrites = new Map();
+        segment.frameWrites.set(String(name), Number(value));
+    }
+
+    commit() {
+        const segment = this.segment;
+        this.segment = null;
+        if (!segment) return false;
+        if (segment.frameWrites) {
+            segment.frameWrites.forEach((value, name) => this.frameVariables.set(name, value));
+            segment.frameWrites = null;
+        }
+        // A state-only segment isn't a frame; keep the previous one.
+        if (!segment.hasOutput) return false;
+        this.lastFrame = segment;
+        return true;
+    }
+
+    getFrameVariable(name) {
+        return this.frameVariables.get(String(name)) ?? 0;
     }
 
     getGl() {
@@ -445,15 +470,6 @@ export class CommandRecorder {
         }
     }
 
-    commit() {
-        const segment = this.segment;
-        this.segment = null;
-        // A state-only segment isn't a frame; keep the previous one.
-        if (!segment || !segment.hasOutput) return false;
-        this.lastFrame = segment;
-        return true;
-    }
-
     hasNewFrame() {
         return !!this.lastFrame && this.lastFrame !== this.replayedFrame;
     }
@@ -589,6 +605,7 @@ export class CommandRecorder {
         this.segment = null;
         this.lastFrame = null;
         this.replayedFrame = null;
+        this.frameVariables.clear();
         this.shadow = readShadow(this.realGl);
     }
 }

@@ -122,6 +122,13 @@ export class EngineHandlers {
         }
     }
 
+    FrameVar_Set({ NAME, VALUE }) {
+        this.core?.recorder.setFrameVariable(NAME, VALUE);
+    }
+    FrameVar_Get({ NAME }) {
+        return this.core ? this.core.recorder.getFrameVariable(NAME) : 0;
+    }
+
     gl_GetCanvasSize({ SIZE }) {
         const c = this.core && this.core.canvas;
         if (!c) return -1;

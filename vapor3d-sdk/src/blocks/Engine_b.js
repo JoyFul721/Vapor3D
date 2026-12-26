@@ -119,6 +119,9 @@ export const EngineBlocks = [
         { opcode: "gl_ResetResources", blockType: "command", text: "Core.resetAll" },
         { opcode: "gl_Frame", blockType: "conditional", text: "Core.frame", branchCount: 1 },
         { opcode: "gl_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
+        { opcode: "FrameVar_Set", blockType: "command", text: "set frame variable [NAME] to [VALUE]", arguments: { NAME: { type: "string", defaultValue: "" }, VALUE: { type: "number", defaultValue: 0 } } },
+        { opcode: "FrameVar_Get", blockType: "reporter", text: "frame variable [NAME]", arguments: { NAME: { type: "string", defaultValue: "" } } },
+
 
         { blockType: "label", text: "Shader" },
         { opcode: "Shader_Create", blockType: "reporter", text: "new Shader [NAME] [VS] [FS]", arguments: { NAME: { type: "string" }, VS: { type: "string" }, FS: { type: "string" } } },
@@ -173,7 +176,7 @@ export const EngineBlocks = [
 
         { blockType: "label", text: "GL States" },
         { opcode: "gl_Clear", blockType: "command", text: "gl.clear [BIT]", arguments: { BIT: { type: "string", menu: "clearMenu", defaultValue: "ALL" } } },
-        { opcode: "gl_SetClearColor", blockType: "command", text: "gl.clearColor [R] [G] [B] [A]", arguments: { R: { type: "number" }, G: { type: "number" }, B: { type: "number" }, A: { type: "number" } } },
+        { opcode: "gl_SetClearColor", blockType: "command", text: "gl.clearColor [R] [G] [B] [A]", arguments: { R: { type: "number", defaultValue: 0 }, G: { type: "number", defaultValue: 0 }, B: { type: "number", defaultValue: 0 }, A: { type: "number", defaultValue: 1 } } },
         { opcode: "gl_SetClearDepth", blockType: "command", text: "gl.clearDepth [DEPTH]", arguments: { DEPTH: { type: "number", defaultValue: 1 } } },
         { opcode: "gl_SetClearStencil", blockType: "command", text: "gl.clearStencil [STENCIL]", arguments: { STENCIL: { type: "number", defaultValue: 0 } } },
         { opcode: "gl_Viewport", blockType: "command", text: "gl.viewport [X] [Y] [WIDTH] [HEIGHT]", arguments: { X: { type: "number", defaultValue: 0 }, Y: { type: "number", defaultValue: 0 }, WIDTH: { type: "number", defaultValue: 256 }, HEIGHT: { type: "number", defaultValue: 256 } } },
