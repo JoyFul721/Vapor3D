@@ -72,6 +72,24 @@ export class EngineHandlers {
     getListData(name, util) {
         return this.getListVariable(name, util)?.value ?? null;
     }
+
+    _writeList(listVar, values) {
+        listVar.value = values;
+        listVar._monitorUpToDate = false;
+    }
+
+    _getBufferTypeInfo(gl, glType) {
+        const map = {
+            [gl.FLOAT]: { ArrayType: Float32Array, bytesPerElement: 4 },
+            [gl.UNSIGNED_BYTE]: { ArrayType: Uint8Array, bytesPerElement: 1 },
+            [gl.BYTE]: { ArrayType: Int8Array, bytesPerElement: 1 },
+            [gl.UNSIGNED_SHORT]: { ArrayType: Uint16Array, bytesPerElement: 2 },
+            [gl.SHORT]: { ArrayType: Int16Array, bytesPerElement: 2 },
+            [gl.UNSIGNED_INT]: { ArrayType: Uint32Array, bytesPerElement: 4 },
+            [gl.INT]: { ArrayType: Int32Array, bytesPerElement: 4 },
+        };
+        return map[glType] || null;
+    }
     
     gl_Init() {
         if (this.core) return true;
@@ -442,6 +460,28 @@ export class EngineHandlers {
         const dataArray = new typeInfo.ArrayType(values);
         vao.setIndices(dataArray, typeInfo.glType);
     }
+    VAO_WriteBufferToList({ INDEX, LOC, LIST }, util) {
+        const vao = this.registry.get('vaos', INDEX);
+        if (!vao) return console.warn(`Vapor3D: VAO ${INDEX} not found`);
+
+        const listVar = this.getListVariable(LIST, util);
+        if (!listVar) return console.warn(`Vapor3D: List "${LIST}" not found`);
+
+        const loc = Number(LOC);
+        const rec = vao.vertexAttribs.get(loc) || vao.instanceAttribs.get(loc);
+        if (!rec) return console.warn(`Vapor3D: VAO ${INDEX} has no buffer at location ${loc}`);
+
+        const gl = vao.gl;
+        const typeInfo = this._getBufferTypeInfo(gl, rec.type);
+        if (!typeInfo) return console.warn(`Vapor3D: Unsupported buffer type 0x${(rec.type ?? 0).toString(16)} at location ${loc}`);
+
+        const dst = new typeInfo.ArrayType(Math.floor(rec.capacity / typeInfo.bytesPerElement));
+        const prevBuffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+        gl.bindBuffer(gl.ARRAY_BUFFER, rec.vbo);
+        gl.getBufferSubData(gl.ARRAY_BUFFER, 0, dst);
+        gl.bindBuffer(gl.ARRAY_BUFFER, prevBuffer);
+        this._writeList(listVar, dst);
+    }
     VAO_CreateScreenQuad({ NAME }) {
         if (!this.core) return -1;
         const vao = VAO.createScreenQuad(this.core.gl);
@@ -604,6 +644,55 @@ export class EngineHandlers {
         const values = formatInfo.arrayType === Uint8Array ? numbers.map(v => Math.trunc(v)) : numbers;
         const dataArray = new formatInfo.arrayType(values);
         texture.updateFromList(dataArray, formatInfo);
+    }
+    Texture_WritePixelsToList({ INDEX, LIST }, util) {
+        const texture = this.registry.get('textures', INDEX);
+        if (!texture) return console.warn(`Vapor3D: Texture ${INDEX} not found`);
+
+        const listVar = this.getListVariable(LIST, util);
+        if (!listVar) return console.warn(`Vapor3D: List "${LIST}" not found`);
+
+        if (!texture.id || !texture.width || !texture.height)
+            return console.warn(`Vapor3D: Texture ${INDEX} is not initialized`);
+        if (texture.target !== texture.gl.TEXTURE_2D)
+            return console.warn(`Vapor3D: Texture ${INDEX} readPixels only supports TEXTURE_2D`);
+
+        const gl = texture.gl;
+        if (!gl.readPixels || !gl.createFramebuffer)
+            return console.warn("Vapor3D: readPixels is not supported by this WebGL context");
+        const formatInfo = this._findFormatInfo(gl, texture.internalFormat);
+        if (!formatInfo)
+            return console.warn(`Vapor3D: Texture ${INDEX} format is not readable (0x${(texture.internalFormat ?? 0).toString(16)})`);
+
+        const channels = formatInfo.format === gl.RED ? 1
+            : formatInfo.format === gl.RG ? 2
+            : formatInfo.format === gl.RGB ? 3
+            : 4;
+        const isFloat = formatInfo.type === gl.FLOAT || formatInfo.type === gl.HALF_FLOAT;
+        if (!isFloat && formatInfo.type !== gl.UNSIGNED_BYTE)
+            return console.warn(`Vapor3D: Texture ${INDEX} format type cannot be read back`);
+
+        const pixels = isFloat
+            ? new Float32Array(texture.width * texture.height * channels)
+            : new Uint8Array(texture.width * texture.height * channels);
+        const prevFbo = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+        const fbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
+        gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.id, 0);
+        const readType = formatInfo.type === gl.HALF_FLOAT ? gl.FLOAT : formatInfo.type;
+        gl.readPixels(0, 0, texture.width, texture.height, formatInfo.format, readType, pixels);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prevFbo);
+        gl.deleteFramebuffer(fbo);
+
+        this._writeList(listVar, pixels);
+    }
+    _findFormatInfo(gl, internalFormat) {
+        // 支持写回的格式
+        for (const key of ["RGB8", "RGBA8", "R16F", "RG16F", "RGB16F", "RGBA16F", "R32F", "RG32F", "RGB32F", "RGBA32F"]) {
+            const info = Utils.getFormatConfig(gl, key);
+            if (info && info.internal === internalFormat) return info;
+        }
+        return null;
     }
     Texture_Bind({ INDEX, UNIT }) {
         const tex = this.registry.get('textures', INDEX);
