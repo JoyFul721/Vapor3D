@@ -121,6 +121,7 @@ export const EngineBlocks = [
         { opcode: "gl_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
         { opcode: "FrameVar_Set", blockType: "command", text: "set frame variable [NAME] to [VALUE]", arguments: { NAME: { type: "string", defaultValue: "" }, VALUE: { type: "number", defaultValue: 0 } } },
         { opcode: "FrameVar_Get", blockType: "reporter", text: "frame variable [NAME]", arguments: { NAME: { type: "string", defaultValue: "" } } },
+        { opcode: "Render_GetDelta", blockType: "reporter", text: "delta" },
 
 
         { blockType: "label", text: "Shader" },

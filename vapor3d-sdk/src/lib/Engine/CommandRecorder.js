@@ -195,9 +195,23 @@ export class CommandRecorder {
         this.methodCache = null;
         this.shadow = readShadow(realGl);
         this.frameVariables = new Map();
+        this.renderDelta = 0;
+        this.lastRenderTime = 0;
         // Segment owned by an open C block; cleared every VM step so an
         // unbalanced C block can never lock out implicit commits.
         this.protectedSegment = null;
+    }
+
+    noteRenderFrame() {
+        const now = performance.now();
+        this.renderDelta = this.lastRenderTime > 0
+            ? Math.max(0, (now - this.lastRenderTime) / 1000)
+            : 1 / 60;
+        this.lastRenderTime = now;
+    }
+
+    getRenderDelta() {
+        return this.renderDelta;
     }
 
     setFrameVariable(name, value) {
@@ -606,6 +620,8 @@ export class CommandRecorder {
         this.lastFrame = null;
         this.replayedFrame = null;
         this.frameVariables.clear();
+        this.renderDelta = 0;
+        this.lastRenderTime = 0;
         this.shadow = readShadow(this.realGl);
     }
 }

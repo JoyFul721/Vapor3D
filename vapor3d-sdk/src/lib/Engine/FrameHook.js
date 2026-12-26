@@ -86,6 +86,9 @@ export function installFrameHook(renderer, runtime, core) {
         }
         // Scratch skips draw() unless dirty.
         this.dirty = true;
+        try {
+            core.recorder.noteRenderFrame();
+        } catch (e) {}
         replayedInDraw = false;
         drawDepth++;
         try {

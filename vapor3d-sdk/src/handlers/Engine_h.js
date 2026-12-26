@@ -128,6 +128,9 @@ export class EngineHandlers {
     FrameVar_Get({ NAME }) {
         return this.core ? this.core.recorder.getFrameVariable(NAME) : 0;
     }
+    Render_GetDelta() {
+        return this.core ? this.core.recorder.getRenderDelta() : 0;
+    }
 
     gl_GetCanvasSize({ SIZE }) {
         const c = this.core && this.core.canvas;
