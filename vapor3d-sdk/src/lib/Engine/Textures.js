@@ -89,6 +89,16 @@ export class Texture {
         this.gl.texParameteri(this.target, this.gl.TEXTURE_MAG_FILTER, this.gl[magMode]);
     }
 
+    setAnisotropy(level) {
+        const ext = this.gl.getExtension("EXT_texture_filter_anisotropic") ||
+            this.gl.getExtension("WEBKIT_EXT_texture_filter_anisotropic");
+        if (!ext) return;
+        const max = this.gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+        const n = Math.max(1, Math.min(Number(level) || 1, max));
+        this.bind();
+        this.gl.texParameterf(this.target, ext.TEXTURE_MAX_ANISOTROPY_EXT, n);
+    }
+
     setWrap(axis, mode) {
         this.bind();
         const axisMap = { "S": this.gl.TEXTURE_WRAP_S, "T": this.gl.TEXTURE_WRAP_T, "R": this.gl.TEXTURE_WRAP_R };

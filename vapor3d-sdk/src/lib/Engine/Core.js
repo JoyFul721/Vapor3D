@@ -12,6 +12,8 @@ export class Core {
         realGl.getExtension('OES_texture_float_linear');
         realGl.getExtension('OES_texture_half_float_linear');
         realGl.getExtension('EXT_color_buffer_float');
+        realGl.getExtension('EXT_texture_filter_anisotropic') ||
+        realGl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
     }
 
     // Runs inside the host's draw pass, into the host's current render target.

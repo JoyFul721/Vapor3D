@@ -1,6 +1,6 @@
 export class Shader {
-    constructor(gl, vsSource, fsSource) {
-        this.name = null;
+    constructor(gl, vsSource, fsSource, name = null) {
+        this.name = name;
         this.gl = gl;
         this.program = gl.createProgram();
         this.locationCache = new Map();
@@ -19,7 +19,7 @@ export class Shader {
         gl.linkProgram(this.program);
 
         if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) {
-            console.error("Shader Link Error:", gl.getProgramInfoLog(this.program));
+            console.error(`Shader linking failed: ${this.name || 'unnamed'}\n${gl.getProgramInfoLog(this.program)}`);
         }
     }
 
@@ -38,7 +38,8 @@ export class Shader {
         this.gl.shaderSource(shader, source);
         this.gl.compileShader(shader);
         if (!this.gl.getShaderParameter(shader, this.gl.COMPILE_STATUS)) {
-            console.error(`Shader Error:`, this.gl.getShaderInfoLog(shader));
+            const stage = type === this.gl.VERTEX_SHADER ? 'VS' : 'FS';
+            console.error(`Shader compilation failed: ${this.name || 'unnamed'} (${stage})\n${this.gl.getShaderInfoLog(shader)}`);
             return null;
         }
         return shader;

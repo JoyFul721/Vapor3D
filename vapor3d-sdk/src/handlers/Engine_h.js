@@ -141,9 +141,8 @@ export class EngineHandlers {
     // Shader
     Shader_Create({ NAME, VS, FS }) {
         if (!this.core) return -1;
-        const shader = new Shader(this.core.gl, VS, FS);
+        const shader = new Shader(this.core.gl, VS, FS, NAME);
         if (!shader.program) return -1;
-        shader.name = NAME;
         const index = this.registry.allocate('shaders', shader);
         this.shadersMap.set(NAME, index);
         return index;
@@ -628,6 +627,11 @@ export class EngineHandlers {
         const tex = this.registry.get('textures', INDEX);
         if (!tex) return;
         tex.setFilter(MIN_MODE, MAG_MODE);
+    }
+    Texture_SetAnisotropy({ INDEX, LEVEL }) {
+        const tex = this.registry.get('textures', INDEX);
+        if (!tex) return;
+        tex.setAnisotropy(LEVEL);
     }
     Texture_SetWrap({ INDEX, MODE }) {
         const tex = this.registry.get('textures', INDEX);
