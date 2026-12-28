@@ -334,14 +334,6 @@ export class EngineHandlers {
             Framebuffer.bindScreen(gl);
         }
     }
-    gl_Viewport({ X, Y, WIDTH, HEIGHT }) {
-        if (!this.core) return;
-        this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
-    }
-    gl_Scissor({ X, Y, WIDTH, HEIGHT }) {
-        if (!this.core) return;
-        this.core.scissor(X, Y, WIDTH, HEIGHT);
-    }
     FBO_ViewportToSize({ INDEX }) {
         if (!this.core) return;
         if (Number(INDEX) === -1) {
@@ -756,23 +748,31 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.setClearStencil(STENCIL);
     }
-    ST_Enable({ CAP }) {
+    gl_Viewport({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
+    }
+    gl_Scissor({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.scissor(X, Y, WIDTH, HEIGHT);
+    }
+    gl_Enable({ CAP }) {
         if (!this.core) return;
         this.core.enable(CAP);
     }
-    ST_Disable({ CAP }) {
+    gl_Disable({ CAP }) {
         if (!this.core) return;
         this.core.disable(CAP);
     }
-    ST_CullFace({ MODE }) {
+    gl_CullFace({ MODE }) {
         if (!this.core) return;
         this.core.cullFace(MODE);
     }
-    ST_FrontFace({ MODE }) {
+    gl_FrontFace({ MODE }) {
         if (!this.core) return;
         this.core.frontFace(MODE);
     }
-    ST_ColorMask({ R, G, B, A, STATE }) {
+    gl_ColorMask({ R, G, B, A, STATE }) {
         if (!this.core) return;
         const toBool = value => value === true || value === 'true';
         if (STATE !== undefined) {
@@ -782,47 +782,47 @@ export class EngineHandlers {
         }
         this.core.colorMask(toBool(R), toBool(G), toBool(B), toBool(A));
     }
-    ST_BlendFuncSeparate({ SRGB, DRGB, SA, DA }) {
+    gl_BlendFuncSeparate({ SRGB, DRGB, SA, DA }) {
         if (!this.core) return;
         this.core.blendFuncSeparate(SRGB, DRGB, SA, DA);
     }
-    ST_BlendEquation({ MODE }) {
+    gl_BlendEquation({ MODE }) {
         if (!this.core) return;
         this.core.blendEquation(MODE);
     }
-    ST_BlendEquationSeparate({ RGB, ALPHA }) {
+    gl_BlendEquationSeparate({ RGB, ALPHA }) {
         if (!this.core) return;
         this.core.blendEquationSeparate(RGB, ALPHA);
     }
-    ST_BlendColor({ R, G, B, A }) {
+    gl_BlendColor({ R, G, B, A }) {
         if (!this.core) return;
         this.core.blendColor(R, G, B, A);
     }
-    ST_DepthMask({ STATE }) {
+    gl_DepthMask({ STATE }) {
         if (!this.core) return;
         this.core.depthMask(STATE === 'true');
     }
-    ST_DepthFunc({ FUNC }) {
+    gl_DepthFunc({ FUNC }) {
         if (!this.core) return;
         this.core.depthFunc(FUNC);
     }
-    ST_DepthRange({ NEAR, FAR }) {
+    gl_DepthRange({ NEAR, FAR }) {
         if (!this.core) return;
         this.core.depthRange(NEAR, FAR);
     }
-    ST_PolygonOffset({ FACTOR, UNITS }) {
+    gl_PolygonOffset({ FACTOR, UNITS }) {
         if (!this.core) return;
         this.core.polygonOffset(FACTOR, UNITS);
     }
-    ST_StencilMask({ MASK }) {
+    gl_StencilMask({ MASK }) {
         if (!this.core) return;
         this.core.stencilMask(parseInt(MASK) || 0xFF);
     }
-    ST_StencilOp({ FACE, SF, DF, DP }) {
+    gl_StencilOp({ FACE, SF, DF, DP }) {
         if (!this.core) return;
         this.core.stencilOp(FACE, SF, DF, DP);
     }
-    ST_StencilFunc({ FACE, FUNC, REF, MASK }) {
+    gl_StencilFunc({ FACE, FUNC, REF, MASK }) {
         if (!this.core) return;
         this.core.stencilFunc(FACE, FUNC, parseInt(REF) || 0, parseInt(MASK) || 0xFF);
     }
