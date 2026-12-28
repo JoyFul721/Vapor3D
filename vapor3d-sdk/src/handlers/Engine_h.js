@@ -1,4 +1,5 @@
 import { Core, Shader, VAO, Texture2D, TextureCube, Framebuffer, Stencilbuffer, Utils } from '../lib/index.js';
+import { SafeArray } from '../lib/Tools/SafeArray.js';
 import { installFrameHook } from '../lib/Engine/FrameHook.js';
 
 const MAX_CACHED_MATRICES = 32;
@@ -175,24 +176,21 @@ export class EngineHandlers {
         const shader = this.registry.get('shaders', INDEX);
         if (!shader) return;
 
+        if (VAL instanceof SafeArray) {
+            const input = VAL.underlying;
+            if (input?.length === 16) shader.setMat4(NAME, input);
+            return;
+        }
+
         // A Scratch list can change between consecutive draws.
         const literal = typeof VAL === 'string' && VAL.startsWith('[');
         const cacheable = literal && VAL.length <= MAX_MATRIX_TEXT_LENGTH;
         let values = cacheable ? this.matrixTextCache.get(VAL) : undefined;
         if (!values) {
-            let input;
-            if (literal) {
-                try {
-                    input = JSON.parse(VAL);
-                } catch (error) {
-                    console.error('unable to parse array:', error);
-                    return;
-                }
-            } else {
-                const mat = Utils.parseInput(VAL, util);
-                if (!mat) return;
-                input = mat.underlying;
-            }
+            const parsed = Utils.parseInput(VAL, util);
+            if (!parsed) return;
+            const input = parsed.underlying;
+            if (!input) return;
             values = ArrayBuffer.isView(input) ? input : new Float32Array(input);
             if (cacheable && values.length === 16) {
                 const cache = this.matrixTextCache;
