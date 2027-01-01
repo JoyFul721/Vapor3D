@@ -123,6 +123,11 @@ export class EngineHandlers {
         }
         this.activeShader = null;
         this.matrixTextCache.clear();
+        if (this._readbackFbo && this._readbackGl) {
+            this._readbackGl.deleteFramebuffer(this._readbackFbo);
+        }
+        this._readbackFbo = null;
+        this._readbackGl = null;
         this.scene?.Scene_DestroyAll();
         this.registry?.clear?.();
     }
@@ -666,13 +671,17 @@ export class EngineHandlers {
             ? new Float32Array(texture.width * texture.height * channels)
             : new Uint8Array(texture.width * texture.height * channels);
         const prevFbo = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-        const fbo = gl.createFramebuffer();
+
+        if (!this._readbackFbo || this._readbackGl !== gl) {
+            this._readbackFbo = gl.createFramebuffer();
+            this._readbackGl = gl;
+        }
+        const fbo = this._readbackFbo;
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
         gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.id, 0);
         const readType = formatInfo.type === gl.HALF_FLOAT ? gl.FLOAT : formatInfo.type;
         gl.readPixels(0, 0, texture.width, texture.height, formatInfo.format, readType, pixels);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prevFbo);
-        gl.deleteFramebuffer(fbo);
 
         this._writeList(listVar, pixels);
     }
