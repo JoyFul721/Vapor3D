@@ -4,7 +4,7 @@ High-performance, programmable WebGL2 3D engine
 
 ![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FJoyFul721%2FVapor3D%2Fmain%2Fvapor3d-sdk%2Fpackage.json&query=%24.version&label=version&color=007a1f&style=flat&logo=github&labelColor=24292e)
 
-[Documentation](https://joyful721.github.io/Vapor3D/) • [Releases](https://github.com/JoyFul721/Vapor3D/releases) • [Examples](https://github.com/JoyFul721/Vapor3D/tree/main/example)
+[Documentation](https://joyful721.github.io/Vapor3D/) • [Releases](https://github.com/JoyFul721/Vapor3D/releases) • [Examples](https://github.com/JoyFul721/Vapor3D/tree/main/example) • [Updater](https://joyful721.github.io/vapor3d-sb3-updater/)
 
 ---
 
