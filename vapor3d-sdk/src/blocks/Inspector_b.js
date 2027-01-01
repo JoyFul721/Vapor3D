@@ -38,9 +38,9 @@ export const InspectorBlocks = [
         }
     },
     {
-        opcode: "Inspector_ConsolePrint",
+        opcode: "Inspector_Log",
         blockType: "command",
-        text: "print to console"
+        text: "Inspector.log"
     },
     "---",
     "---"

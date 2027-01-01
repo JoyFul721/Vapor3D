@@ -116,13 +116,13 @@ export const EngineMenus = {
 
 export const EngineBlocks = [
         { blockType: "label", text: "Core" },
-        { opcode: "gl_Init", blockType: "command", text: "Core.init" },
-        { opcode: "gl_ResetResources", blockType: "command", text: "Core.resetAll" },
-        { opcode: "gl_Frame", blockType: "conditional", text: "Core.frame", branchCount: 1 },
-        { opcode: "gl_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
-        { opcode: "FrameVar_Set", blockType: "command", text: "set frame variable [NAME] to [VALUE]", arguments: { NAME: { type: "string", defaultValue: "" }, VALUE: { type: "number", defaultValue: 0 } } },
-        { opcode: "FrameVar_Get", blockType: "reporter", text: "frame variable [NAME]", arguments: { NAME: { type: "string", defaultValue: "" } } },
-        { opcode: "Render_GetDelta", blockType: "reporter", text: "delta" },
+        { opcode: "Core_Init", blockType: "command", text: "Core.init" },
+        { opcode: "Core_ResetAll", blockType: "command", text: "Core.resetAll" },
+        { opcode: "Core_Frame", blockType: "conditional", text: "Core.frame", branchCount: 1 },
+        { opcode: "Core_GetCanvasSize", blockType: "reporter", text: "Core.canvas [SIZE]", arguments: { SIZE: { type: "string", menu: "canvasSize", defaultValue: "width" } } },
+        { opcode: "Core_SetFrameVar", blockType: "command", text: "Core.frameVar [NAME] .set [VALUE]", arguments: { NAME: { type: "string", defaultValue: "" }, VALUE: { type: "number", defaultValue: 0 } } },
+        { opcode: "Core_GetFrameVar", blockType: "reporter", text: "Core.frameVar [NAME]", arguments: { NAME: { type: "string", defaultValue: "" } } },
+        { opcode: "Core_GetDelta", blockType: "reporter", text: "delta" },
 
 
         { blockType: "label", text: "Shader" },

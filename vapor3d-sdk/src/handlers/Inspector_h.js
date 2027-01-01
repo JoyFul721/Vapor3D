@@ -145,7 +145,7 @@ export class InspectorHandlers {
         return typeof object?.name === "string" ? object.name : "";
     }
 
-    Inspector_ConsolePrint() {
+    Inspector_Log() {
         console.log(`Vapor3D v${VAPOR3D_VERSION}`);
         console.log("registry:", this.registry);
         console.log("engine:", this.engine);

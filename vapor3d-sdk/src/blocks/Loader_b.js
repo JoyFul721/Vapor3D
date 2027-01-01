@@ -1,7 +1,7 @@
 export const GlbBlocks = [
     { blockType: "label", text: "GLB" },
     {
-        opcode: "Loader_load_glb",
+        opcode: "Loader_LoadGLB",
         blockType: "reporter",
         text: "Loader.loadGLB [U] to Scene [SCENE_INDEX] as [NAME]",
         arguments: {
@@ -17,7 +17,7 @@ export const GlbBlocks = [
 export const CastBlocks = [
     { blockType: "label", text: "CAST" },
     {
-        opcode: "Loader_load_cast",
+        opcode: "Loader_LoadCAST",
         blockType: "reporter",
         text: "Loader.loadCAST [U] to Scene [SCENE_INDEX] as [NAME]",
         arguments: {
@@ -31,16 +31,16 @@ export const CastBlocks = [
 export const TextureBlocks = [
     { blockType: "label", text: "Texture" },
     {
-        opcode: "Loader_load_texture_url",
+        opcode: "Loader_LoadTextureFromURL",
         blockType: "reporter",
-        text: "Loader.loadTexture [U] [NAME]",
+        text: "Loader.loadTextureFromURL [U] [NAME]",
         arguments: {
             U: { type: "string", defaultValue: "https://example.com/texture.png" },
             NAME: { type: "string", defaultValue: "texURL1" }
         }
     },
     {
-        opcode: "Loader_load_texture_costume",
+        opcode: "Loader_LoadTextureFromCostume",
         blockType: "reporter",
         text: "Loader.loadTextureFromCostume [C] [NAME]",
         arguments: {
@@ -49,7 +49,7 @@ export const TextureBlocks = [
         }
     },
     {
-        opcode: "Loader_load_ktx_url",
+        opcode: "Loader_LoadKTX",
         blockType: "reporter",
         text: "Loader.loadKTX [U] [NAME]",
         arguments: {
@@ -58,7 +58,7 @@ export const TextureBlocks = [
         }
     },
     {
-        opcode: "Loader_load_hdr_url",
+        opcode: "Loader_LoadHDR",
         blockType: "reporter",
         text: "Loader.loadHDR [U] [NAME]",
         arguments: {
@@ -68,7 +68,7 @@ export const TextureBlocks = [
     },
 
     {
-        opcode: "Loader_load_dds_url",
+        opcode: "Loader_LoadDDS",
         blockType: "reporter",
         text: "Loader.loadDDS [U] [NAME]",
         arguments: {
@@ -82,7 +82,7 @@ export const TextureBlocks = [
 export const LightmapBlocks = [
     { blockType: "label", text: "Lightmap Data" },
     {
-        opcode: "Loader_apply_lightmap_metadata",
+        opcode: "Loader_ApplyLightmapMeta",
         blockType: "command",
         text: "Loader.applyLightmapMeta [JSON] to Container [CONTAINER_INDEX]",
         arguments: {

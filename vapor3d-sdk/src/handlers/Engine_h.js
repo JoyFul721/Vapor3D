@@ -92,7 +92,7 @@ export class EngineHandlers {
         return map[glType] || null;
     }
     
-    gl_Init() {
+    Core_Init() {
         if (this.core) return true;
         const renderer = this.vm.renderer;
         const gl = renderer && (renderer.gl || renderer._gl);
@@ -116,7 +116,7 @@ export class EngineHandlers {
         return true;
     }
 
-    gl_ResetResources() {
+    Core_ResetAll() {
         this.core?.reset();
         for (const map of [this.shadersMap, this.vaosMap, this.texturesMap, this.fbosMap, this.stencilBuffersMap]) {
             map.clear();
@@ -127,7 +127,7 @@ export class EngineHandlers {
         this.registry?.clear?.();
     }
 
-    gl_Frame(_, util) {
+    Core_Frame(_, util) {
         if (!this.core) return;
         if (util.stackFrame.frameOpen) {
             // Exit C block: end the explicit frame.
@@ -141,17 +141,17 @@ export class EngineHandlers {
         }
     }
 
-    FrameVar_Set({ NAME, VALUE }) {
+    Core_SetFrameVar({ NAME, VALUE }) {
         this.core?.recorder.setFrameVariable(NAME, VALUE);
     }
-    FrameVar_Get({ NAME }) {
+    Core_GetFrameVar({ NAME }) {
         return this.core ? this.core.recorder.getFrameVariable(NAME) : 0;
     }
-    Render_GetDelta() {
+    Core_GetDelta() {
         return this.core ? this.core.recorder.getRenderDelta() : 0;
     }
 
-    gl_GetCanvasSize({ SIZE }) {
+    Core_GetCanvasSize({ SIZE }) {
         const c = this.core && this.core.canvas;
         if (!c) return -1;
         return SIZE === "height" ? c.height : c.width;
