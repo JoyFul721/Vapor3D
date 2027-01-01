@@ -193,6 +193,7 @@ const EnabledLoaderBlocks = LoaderBlocks;
 
                 this.sceneHandlers.Scene_DestroyAll();
                 this.engineHandlers.Core_ResetAll();
+                this.loaderHandlers.Loader_ResetJobs();
 
                 /*
                 if (this.engineHandlers.core) {

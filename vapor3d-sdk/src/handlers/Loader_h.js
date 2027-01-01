@@ -10,6 +10,8 @@ export class LoaderHandlers {
         this.registry = engineHandlers.registry;
         this._textureLoader = null;
         this._gltfLoader = null;
+        this.jobs = {};
+        this._jobSeq = 0;
     }
 
     _ensureLoaders() {
@@ -35,22 +37,63 @@ export class LoaderHandlers {
         return container.registryIndex;
     }
 
-    async Loader_LoadGLB({ SCENE_INDEX, NAME, U }) {
-        const loader = this._getLoader();
-        const targetScene = this.registry.get('scenes', SCENE_INDEX);
-        if (!loader || !targetScene) return -2;
-        
-        try {
-            const container = await loader.loadGLB(U, NAME);
+    // start a background job and return its id
+    _startJob(type, name, runner) {
+        const id = this._jobSeq++;
+        const job = {
+            id,
+            type,
+            state: "loading",
+            phase: "fetch",
+            percent: 0,
+            resultIndex: -1,
+            error: "",
+            name: name ?? ""
+        };
+        this.jobs[id] = job;
+
+        (async () => {
+            try {
+                const resultIndex = await runner(job);
+                job.resultIndex = resultIndex;
+                job.percent = 100;
+                job.phase = "assemble";
+                job.state = "done";
+            } catch (e) {
+                let msg = String(e?.message ?? e);
+                if (!msg.startsWith("Vapor3D")) msg = `Vapor3D: ${msg}`;
+                job.state = "error";
+                job.error = msg;
+                console.error(`Vapor3D: Job ${id} (${name}) failed:`, e);
+            }
+        })();
+
+        return id;
+    }
+
+    Loader_LoadGLB({ SCENE_INDEX, NAME, U }) {
+        return this._startJob("container", NAME, async (job) => {
+            const loader = this._getLoader();
+            const targetScene = this.registry.get('scenes', SCENE_INDEX);
+            if (!loader || !targetScene) throw new Error("Invalid loader or scene");
+
+            const container = await loader.loadGLB(U, NAME, {
+                onProgress: (f) => {
+                    job.percent = Math.max(job.percent, Math.round(f * 70));
+                },
+                onPhase: (phase) => {
+                    job.phase = phase;
+                    if (phase === "parse") job.percent = Math.max(job.percent, 70);
+                    else if (phase === "assemble") job.percent = Math.max(job.percent, 90);
+                }
+            });
+
             const index = this._attachContainer(container, targetScene);
-            if (index < 0) return -1;
+            if (index < 0) throw new Error("Failed to attach container");
 
             console.log(`Vapor3D: AssetContainer "${NAME}" plugged into Scene ${SCENE_INDEX}:`, container);
             return index;
-        } catch (e) {
-            console.error("Vapor3D: GLB Load Error:", e);
-            return -1;
-        }
+        });
     }
 
     async Loader_ApplyLightmapMeta({ SCENE_INDEX, CONTAINER_INDEX, JSON }) {
@@ -64,86 +107,109 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_LoadTextureFromURL({ NAME, U }) {
-        const loader = this._getTextureLoader();
-        if (!loader) return -1;
-        try {
+    Loader_LoadTextureFromURL({ NAME, U }) {
+        return this._startJob("texture", NAME, async (job) => {
+            const loader = this._getTextureLoader();
+            if (!loader) throw new Error("TextureLoader unavailable");
             const tex = await loader.loadTexture(U);
+            job.phase = "assemble";
+            job.percent = 90;
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
-        } catch (e) {
-            console.error("Vapor3D: Texture Load Error:", e);
-            return -1;
-        }
+        });
     }
 
-    async Loader_LoadTextureFromCostume({ NAME, C }, util) {
-        const loader = this._getTextureLoader();
-        if (!loader) return -1;
+    Loader_LoadTextureFromCostume({ NAME, C }, util) {
+        // 同步读取 costume
         const costume = util.target.sprite.costumes.find(c => c.name === C);
-        if (!costume) return -1;
-        try {
+        return this._startJob("texture", NAME, async (job) => {
+            if (!costume) throw new Error(`Costume not found: ${C}`);
+            const loader = this._getTextureLoader();
+            if (!loader) throw new Error("TextureLoader unavailable");
             const tex = await loader.loadTextureFromSource(new Blob([costume.asset.data]));
+            job.phase = "assemble";
+            job.percent = 90;
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
-        } catch (e) {
-            console.error("Vapor3D: Costume Load Error:", e);
-            return -1;
-        }
+        });
     }
 
-    async Loader_LoadKTX({ NAME, U }) {
-        const loader = this._getTextureLoader();
-        if (!loader) return -1;
-        try {
+    Loader_LoadKTX({ NAME, U }) {
+        return this._startJob("texture", NAME, async (job) => {
+            const loader = this._getTextureLoader();
+            if (!loader) throw new Error("TextureLoader unavailable");
             const tex = await loader.loadTextureKTX(U);
+            job.phase = "assemble";
+            job.percent = 90;
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
-        } catch (e) {
-            console.error("Vapor3D: KTX Load Error:", e);
-            return -1;
-        }
+        });
     }
 
-    async Loader_LoadHDR({ NAME, U }) {
-        const loader = this._getTextureLoader();
-        if (!loader) return -1;
-        try {
+    Loader_LoadHDR({ NAME, U }) {
+        return this._startJob("texture", NAME, async (job) => {
+            const loader = this._getTextureLoader();
+            if (!loader) throw new Error("TextureLoader unavailable");
             const tex = await loader.loadHDRTexture(U);
+            job.phase = "assemble";
+            job.percent = 90;
             tex.name = NAME;
             const index = this.registry.allocate('textures', tex);
             this.engine.texturesMap.set(NAME, index);
             return index;
-        } catch (e) {
-            console.error("Vapor3D: HDR Load Error:", e);
-            return -1;
+        });
+    }
+
+    Loader_LoadDDS({ NAME, U }) {
+        return this._startJob("texture", NAME, async (job) => {
+            const loader = this._getTextureLoader();
+            if (!loader) throw new Error("TextureLoader unavailable");
+            const tex = await loader.loadTextureDDS(U);
+            job.phase = "assemble";
+            job.percent = 90;
+            tex.name = NAME;
+            const index = this.registry.allocate('textures', tex);
+            this.engine.texturesMap.set(NAME, index);
+            return index;
+        });
+    }
+
+    // Jobs
+    Loader_JobGet({ ID, ATTR }) {
+        const job = this.jobs[ID];
+        if (!job) return (ATTR === "percent" || ATTR === "result") ? -1 : "";
+        switch (ATTR) {
+            case "state":   return job.state;
+            case "phase":   return job.phase;
+            case "percent": return job.percent;
+            case "result":  return job.resultIndex;
+            case "error":   return job.error;
+            case "type":    return job.type;
+            case "name":    return job.name;
+            default:        return "";
         }
     }
 
-    async Loader_LoadDDS({ NAME, U }) {
-        const loader = this._getTextureLoader();
-        if (!loader) return -1;
-        try {
-            const tex = await loader.loadTextureDDS(U);
-            tex.name = NAME;
-            const index = this.registry.allocate('textures', tex);
-            this.engine.texturesMap.set(NAME, index);
-            return index;
-        } catch (e) {
-            console.error("Vapor3D: DDS Load Error:", e);
-            return -1;
+    Loader_JobClear() {
+        for (const id in this.jobs) {
+            if (this.jobs[id].state !== "loading") delete this.jobs[id];
         }
+    }
+
+    Loader_ResetJobs() {
+        this.jobs = {};
+        this._jobSeq = 0;
     }
 
     Loader_get_status() {
-        const active = [];
-        if (this._gltfLoader) active.push("glb");
-        return active.length > 0 ? active.join("+") : "idle";
+        const active = Object.values(this.jobs).filter(j => j.state === "loading").length;
+        if (active > 0) return `loading:${active}`;
+        return "idle";
     }
 }

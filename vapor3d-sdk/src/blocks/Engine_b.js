@@ -70,6 +70,7 @@ export const EngineMenus = {
                 { text: 'Container', value: 'container' }
         ],
         lightmapParamMenu: ["hasLightmap", "lightmapIndex"],
+        Loader_JobAttr: ["state", "phase", "percent", "result", "error", "type", "name"],
 
         Inspector_GlobalType: [
                 { text: "Shader", value: "shader" },

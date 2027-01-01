@@ -19,11 +19,20 @@ export class Loader extends LoaderBase {
         this.textureLoader = new TextureLoader(gl);
     }
 
-    async loadGLB(url, modelID) {
+    async loadGLB(url, modelID, hooks = {}) {
         this.beginLoad();
         try {
-            const asset = await this.gltfLoader.load(url);
+
+            const asset = await this.gltfLoader.load(url, (xhr) => {
+                const total = xhr?.total;
+                if (total > 0) hooks.onProgress?.(xhr.loaded / total);
+            });
+            hooks.onProgress?.(1);
+
+            hooks.onPhase?.("parse");
             await asset.preFetchAll();
+
+            hooks.onPhase?.("assemble");
 
             console.log({
                 gltfTextures: asset.gltf.textures?.length ?? 0,
@@ -410,9 +419,8 @@ export class Loader extends LoaderBase {
             });
 
         } catch (error) {
-            console.error(`\n[Vapor3D: Failed to load GLB : "${modelID}"`);
-            console.error(error);
-            return null;
+            const cause = String(error?.message ?? error).replace(/^Vapor3D:\s*/, "");
+            throw new Error(`Failed to load GLB "${modelID}": ${cause}`);
         }
     }
 

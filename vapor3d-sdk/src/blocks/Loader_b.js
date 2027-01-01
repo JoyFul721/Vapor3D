@@ -92,9 +92,29 @@ export const LightmapBlocks = [
     },
 ];
 
+export const JobBlocks = [
+    { blockType: "label", text: "Job" },
+    {
+        opcode: "Loader_JobGet",
+        blockType: "reporter",
+        text: "Job [ID] [ATTR]",
+        arguments: {
+            ID: { type: "number", defaultValue: 0 },
+            ATTR: { type: "string", menu: "Loader_JobAttr" }
+        }
+    },
+    {
+        opcode: "Loader_JobClear",
+        blockType: "command",
+        text: "Loader.JobClear"
+    },
+];
+
 export const LoaderBlocks = [
     ...GlbBlocks,
     ...TextureBlocks,
+    ...JobBlocks,
     ...LightmapBlocks,
+
     "---", "---",
 ];

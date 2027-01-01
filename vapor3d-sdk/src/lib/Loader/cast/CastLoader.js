@@ -427,9 +427,8 @@ export class CastLoader extends LoaderBase {
 
             return { container, animations: animationIndices };
         } catch (error) {
-            console.error(`Vapor3D [CAST]: Failed to load "${url}"`);
-            console.error(error);
-            return null;
+            const cause = String(error?.message ?? error).replace(/^Vapor3D:\s*/, "");
+            throw new Error(`Failed to load CAST "${url}": ${cause}`);
         }
     }
 }
