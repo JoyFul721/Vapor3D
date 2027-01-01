@@ -35,7 +35,7 @@ export class LoaderHandlers {
         return container.registryIndex;
     }
 
-    async Loader_load_glb({ SCENE_INDEX, NAME, U }) {
+    async Loader_LoadGLB({ SCENE_INDEX, NAME, U }) {
         const loader = this._getLoader();
         const targetScene = this.registry.get('scenes', SCENE_INDEX);
         if (!loader || !targetScene) return -2;
@@ -53,7 +53,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_apply_lightmap_metadata({ SCENE_INDEX, CONTAINER_INDEX, JSON }) {
+    async Loader_ApplyLightmapMeta({ SCENE_INDEX, CONTAINER_INDEX, JSON }) {
         const loader = this._getLoader();
         const container = this.registry.get('containers', CONTAINER_INDEX);
         if (!loader || !container) return;
@@ -64,7 +64,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_texture_url({ NAME, U }) {
+    async Loader_LoadTextureFromURL({ NAME, U }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
         try {
@@ -79,7 +79,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_texture_costume({ NAME, C }, util) {
+    async Loader_LoadTextureFromCostume({ NAME, C }, util) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
         const costume = util.target.sprite.costumes.find(c => c.name === C);
@@ -96,7 +96,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_ktx_url({ NAME, U }) {
+    async Loader_LoadKTX({ NAME, U }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
         try {
@@ -111,7 +111,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_hdr_url({ NAME, U }) {
+    async Loader_LoadHDR({ NAME, U }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
         try {
@@ -126,7 +126,7 @@ export class LoaderHandlers {
         }
     }
 
-    async Loader_load_dds_url({ NAME, U }) {
+    async Loader_LoadDDS({ NAME, U }) {
         const loader = this._getTextureLoader();
         if (!loader) return -1;
         try {

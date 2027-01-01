@@ -1,4 +1,5 @@
 import { Core, Shader, VAO, Texture2D, TextureCube, Framebuffer, Stencilbuffer, Utils } from '../lib/index.js';
+import { SafeArray } from '../lib/Tools/SafeArray.js';
 import { installFrameHook } from '../lib/Engine/FrameHook.js';
 
 const MAX_CACHED_MATRICES = 32;
@@ -91,7 +92,7 @@ export class EngineHandlers {
         return map[glType] || null;
     }
     
-    gl_Init() {
+    Core_Init() {
         if (this.core) return true;
         const renderer = this.vm.renderer;
         const gl = renderer && (renderer.gl || renderer._gl);
@@ -115,18 +116,23 @@ export class EngineHandlers {
         return true;
     }
 
-    gl_ResetResources() {
+    Core_ResetAll() {
         this.core?.reset();
         for (const map of [this.shadersMap, this.vaosMap, this.texturesMap, this.fbosMap, this.stencilBuffersMap]) {
             map.clear();
         }
         this.activeShader = null;
         this.matrixTextCache.clear();
+        if (this._readbackFbo && this._readbackGl) {
+            this._readbackGl.deleteFramebuffer(this._readbackFbo);
+        }
+        this._readbackFbo = null;
+        this._readbackGl = null;
         this.scene?.Scene_DestroyAll();
         this.registry?.clear?.();
     }
 
-    gl_Frame(_, util) {
+    Core_Frame(_, util) {
         if (!this.core) return;
         if (util.stackFrame.frameOpen) {
             // Exit C block: end the explicit frame.
@@ -140,17 +146,17 @@ export class EngineHandlers {
         }
     }
 
-    FrameVar_Set({ NAME, VALUE }) {
+    Core_SetFrameVar({ NAME, VALUE }) {
         this.core?.recorder.setFrameVariable(NAME, VALUE);
     }
-    FrameVar_Get({ NAME }) {
+    Core_GetFrameVar({ NAME }) {
         return this.core ? this.core.recorder.getFrameVariable(NAME) : 0;
     }
-    Render_GetDelta() {
+    Core_GetDelta() {
         return this.core ? this.core.recorder.getRenderDelta() : 0;
     }
 
-    gl_GetCanvasSize({ SIZE }) {
+    Core_GetCanvasSize({ SIZE }) {
         const c = this.core && this.core.canvas;
         if (!c) return -1;
         return SIZE === "height" ? c.height : c.width;
@@ -175,24 +181,21 @@ export class EngineHandlers {
         const shader = this.registry.get('shaders', INDEX);
         if (!shader) return;
 
+        if (VAL instanceof SafeArray) {
+            const input = VAL.underlying;
+            if (input?.length === 16) shader.setMat4(NAME, input);
+            return;
+        }
+
         // A Scratch list can change between consecutive draws.
         const literal = typeof VAL === 'string' && VAL.startsWith('[');
         const cacheable = literal && VAL.length <= MAX_MATRIX_TEXT_LENGTH;
         let values = cacheable ? this.matrixTextCache.get(VAL) : undefined;
         if (!values) {
-            let input;
-            if (literal) {
-                try {
-                    input = JSON.parse(VAL);
-                } catch (error) {
-                    console.error('unable to parse array:', error);
-                    return;
-                }
-            } else {
-                const mat = Utils.parseInput(VAL, util);
-                if (!mat) return;
-                input = mat.underlying;
-            }
+            const parsed = Utils.parseInput(VAL, util);
+            if (!parsed) return;
+            const input = parsed.underlying;
+            if (!input) return;
             values = ArrayBuffer.isView(input) ? input : new Float32Array(input);
             if (cacheable && values.length === 16) {
                 const cache = this.matrixTextCache;
@@ -335,14 +338,6 @@ export class EngineHandlers {
         } else {
             Framebuffer.bindScreen(gl);
         }
-    }
-    gl_Viewport({ X, Y, WIDTH, HEIGHT }) {
-        if (!this.core) return;
-        this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
-    }
-    gl_Scissor({ X, Y, WIDTH, HEIGHT }) {
-        if (!this.core) return;
-        this.core.scissor(X, Y, WIDTH, HEIGHT);
     }
     FBO_ViewportToSize({ INDEX }) {
         if (!this.core) return;
@@ -676,13 +671,17 @@ export class EngineHandlers {
             ? new Float32Array(texture.width * texture.height * channels)
             : new Uint8Array(texture.width * texture.height * channels);
         const prevFbo = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
-        const fbo = gl.createFramebuffer();
+
+        if (!this._readbackFbo || this._readbackGl !== gl) {
+            this._readbackFbo = gl.createFramebuffer();
+            this._readbackGl = gl;
+        }
+        const fbo = this._readbackFbo;
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fbo);
         gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture.id, 0);
         const readType = formatInfo.type === gl.HALF_FLOAT ? gl.FLOAT : formatInfo.type;
         gl.readPixels(0, 0, texture.width, texture.height, formatInfo.format, readType, pixels);
         gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prevFbo);
-        gl.deleteFramebuffer(fbo);
 
         this._writeList(listVar, pixels);
     }
@@ -758,23 +757,31 @@ export class EngineHandlers {
         if (!this.core) return;
         this.core.setClearStencil(STENCIL);
     }
-    ST_Enable({ CAP }) {
+    gl_Viewport({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.gl.viewport(X, Y, WIDTH, HEIGHT);
+    }
+    gl_Scissor({ X, Y, WIDTH, HEIGHT }) {
+        if (!this.core) return;
+        this.core.scissor(X, Y, WIDTH, HEIGHT);
+    }
+    gl_Enable({ CAP }) {
         if (!this.core) return;
         this.core.enable(CAP);
     }
-    ST_Disable({ CAP }) {
+    gl_Disable({ CAP }) {
         if (!this.core) return;
         this.core.disable(CAP);
     }
-    ST_CullFace({ MODE }) {
+    gl_CullFace({ MODE }) {
         if (!this.core) return;
         this.core.cullFace(MODE);
     }
-    ST_FrontFace({ MODE }) {
+    gl_FrontFace({ MODE }) {
         if (!this.core) return;
         this.core.frontFace(MODE);
     }
-    ST_ColorMask({ R, G, B, A, STATE }) {
+    gl_ColorMask({ R, G, B, A, STATE }) {
         if (!this.core) return;
         const toBool = value => value === true || value === 'true';
         if (STATE !== undefined) {
@@ -784,47 +791,47 @@ export class EngineHandlers {
         }
         this.core.colorMask(toBool(R), toBool(G), toBool(B), toBool(A));
     }
-    ST_BlendFuncSeparate({ SRGB, DRGB, SA, DA }) {
+    gl_BlendFuncSeparate({ SRGB, DRGB, SA, DA }) {
         if (!this.core) return;
         this.core.blendFuncSeparate(SRGB, DRGB, SA, DA);
     }
-    ST_BlendEquation({ MODE }) {
+    gl_BlendEquation({ MODE }) {
         if (!this.core) return;
         this.core.blendEquation(MODE);
     }
-    ST_BlendEquationSeparate({ RGB, ALPHA }) {
+    gl_BlendEquationSeparate({ RGB, ALPHA }) {
         if (!this.core) return;
         this.core.blendEquationSeparate(RGB, ALPHA);
     }
-    ST_BlendColor({ R, G, B, A }) {
+    gl_BlendColor({ R, G, B, A }) {
         if (!this.core) return;
         this.core.blendColor(R, G, B, A);
     }
-    ST_DepthMask({ STATE }) {
+    gl_DepthMask({ STATE }) {
         if (!this.core) return;
         this.core.depthMask(STATE === 'true');
     }
-    ST_DepthFunc({ FUNC }) {
+    gl_DepthFunc({ FUNC }) {
         if (!this.core) return;
         this.core.depthFunc(FUNC);
     }
-    ST_DepthRange({ NEAR, FAR }) {
+    gl_DepthRange({ NEAR, FAR }) {
         if (!this.core) return;
         this.core.depthRange(NEAR, FAR);
     }
-    ST_PolygonOffset({ FACTOR, UNITS }) {
+    gl_PolygonOffset({ FACTOR, UNITS }) {
         if (!this.core) return;
         this.core.polygonOffset(FACTOR, UNITS);
     }
-    ST_StencilMask({ MASK }) {
+    gl_StencilMask({ MASK }) {
         if (!this.core) return;
         this.core.stencilMask(parseInt(MASK) || 0xFF);
     }
-    ST_StencilOp({ FACE, SF, DF, DP }) {
+    gl_StencilOp({ FACE, SF, DF, DP }) {
         if (!this.core) return;
         this.core.stencilOp(FACE, SF, DF, DP);
     }
-    ST_StencilFunc({ FACE, FUNC, REF, MASK }) {
+    gl_StencilFunc({ FACE, FUNC, REF, MASK }) {
         if (!this.core) return;
         this.core.stencilFunc(FACE, FUNC, parseInt(REF) || 0, parseInt(MASK) || 0xFF);
     }

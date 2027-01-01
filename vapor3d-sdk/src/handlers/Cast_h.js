@@ -20,7 +20,7 @@ export class CastHandlers {
      * 含 modl 的 cast -> 构建 Container 并挂到 Scene，返回 Container Index
      * 只有 anim 的 cast -> 动画独立注册到 Scene，返回第一个动画的 Registry Index
      */
-    async Loader_load_cast({ SCENE_INDEX, NAME, U }) {
+    async Loader_LoadCAST({ SCENE_INDEX, NAME, U }) {
         const loader = this._getCastLoader();
         const targetScene = this.registry.get('scenes', SCENE_INDEX);
         if (!loader || !targetScene) return -2;
